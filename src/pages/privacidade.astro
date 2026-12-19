@@ -1,4 +1,5 @@
 ---
+import ConsentBanner from '../components/ConsentBanner';
 import { DEFAULT_LOCALE } from '../i18n/config';
 import { t } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -49,10 +50,7 @@ const locale = DEFAULT_LOCALE;
       <div class="cc-surface-card p-6 sm:p-8" data-privacy-preferences-section>
         <h2 class="text-xl font-bold">{t(locale, 'privacy.preferencesHeading')}</h2>
         <div id="cc-privacy-consent-root" class="mt-4">
-          <p class="m-0 text-sm text-[var(--cc-text-secondary)]">
-            {t(locale, 'privacy.statusLabel')}{' '}
-            <strong>{t(locale, 'privacy.statusUndecided')}</strong>
-          </p>
+          <ConsentBanner client:load locale={locale} mode="inline" />
         </div>
       </div>
     </div>
