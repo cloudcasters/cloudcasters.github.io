@@ -29,19 +29,27 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
   const [consent, setConsentState] = useState<ConsentRecord | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  const [playerDocked, setPlayerDocked] = useState(false);
+  const [bottomOffsetClass, setBottomOffsetClass] = useState('bottom-4');
 
   useEffect(() => {
     const initial = getConsent();
     setConsentState(initial);
     setHydrated(true);
 
-    const syncPlayerDock = () => {
+    const syncPlayerOffset = () => {
       const snap = playerStore.getSnapshot();
-      setPlayerDocked(Boolean(snap.activeEpisode && !snap.isMinimized));
+      if (!snap.activeEpisode) {
+        setBottomOffsetClass('bottom-4');
+      } else if (snap.isMinimized) {
+        setBottomOffsetClass('bottom-20');
+      } else if (snap.hasError) {
+        setBottomOffsetClass('bottom-48 md:bottom-40');
+      } else {
+        setBottomOffsetClass('bottom-36 md:bottom-28');
+      }
     };
-    syncPlayerDock();
-    const unsubPlayer = playerStore.subscribe(syncPlayerDock);
+    syncPlayerOffset();
+    const unsubPlayer = playerStore.subscribe(syncPlayerOffset);
 
     const handleConsentEvent = (event: Event) => {
       const detail = (event as CustomEvent<ConsentRecord | null>).detail;
@@ -124,9 +132,7 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
       role="region"
       aria-label={t(locale, 'consent.bannerLabel')}
       data-consent-banner
-      class={`fixed right-4 left-4 z-50 mx-auto max-w-xl rounded-2xl border border-[var(--cc-border-strong)] bg-[var(--cc-bg-surface-elevated)] p-4 shadow-[var(--cc-shadow-md)] sm:left-auto sm:p-5 ${
-        playerDocked ? 'bottom-32 md:bottom-24' : 'bottom-4'
-      }`}
+      class={`fixed right-4 left-4 z-40 mx-auto max-w-xl rounded-2xl border border-[var(--cc-border-strong)] bg-[var(--cc-bg-surface-elevated)] p-4 shadow-[var(--cc-shadow-md)] sm:left-auto sm:p-5 ${bottomOffsetClass}`}
     >
       <p class="m-0 text-sm leading-relaxed text-[var(--cc-text-secondary)]">
         {t(locale, 'consent.message')}{' '}
