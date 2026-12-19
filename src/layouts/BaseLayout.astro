@@ -22,6 +22,7 @@ const {
 
 const pageTitle = title === SITE.name ? SITE.name : `${title} | ${SITE.name}`;
 const currentPath = Astro.url.pathname;
+const ga4MeasurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID ?? '').trim();
 ---
 
 <!doctype html>
@@ -53,6 +54,54 @@ const currentPath = Astro.url.pathname;
         });
       })();
     </script>
+    <script is:inline define:vars={{ ga4MeasurementId }}>
+      (() => {
+        window.dataLayer = window.dataLayer || [];
+        if (typeof window.gtag !== 'function') {
+          window.gtag = function gtag() {
+            // eslint-disable-next-line prefer-rest-params
+            window.dataLayer.push(arguments);
+          };
+        }
+
+        // LGPD default-denied Google Consent Mode v2 before any GA4 tag loads
+        window.gtag('consent', 'default', {
+          analytics_storage: 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+        });
+
+        try {
+          const rawConsent = window.localStorage.getItem('cc-consent');
+          if (rawConsent) {
+            const parsed = JSON.parse(rawConsent);
+            if (parsed && parsed.version === 1 && parsed.analytics === 'granted') {
+              window.gtag('consent', 'update', {
+                analytics_storage: 'granted',
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied',
+              });
+            }
+          }
+        } catch {
+          // Ignore storage or JSON errors; keep analytics_storage denied
+        }
+
+        if (ga4MeasurementId) {
+          window.gtag('js', new Date());
+          window.gtag('config', ga4MeasurementId, {
+            anonymize_ip: true,
+          });
+        }
+      })();
+    </script>
+    {
+      ga4MeasurementId && (
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga4MeasurementId}`} />
+      )
+    }
     <ClientRouter />
   </head>
   <body>
