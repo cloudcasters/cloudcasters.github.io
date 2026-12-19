@@ -56,6 +56,7 @@ export interface PlayerSnapshot {
   lastSourceSurface: PlaySourceSurface;
   seekRequestId: number;
   retryRequestId: number;
+  pendingSeekSec: number | null;
 }
 
 export interface PlayerStore {
@@ -65,6 +66,12 @@ export interface PlayerStore {
   onTelemetry(listener: (event: PlayerTelemetryEvent) => void): () => void;
   getResumeTime(slug: string, durationSec: number): number;
   playEpisode(episode: ActiveEpisodeSnapshot, sourceSurface: PlaySourceSurface): void;
+  playEpisodeAt(
+    episode: ActiveEpisodeSnapshot,
+    startTimeSec: number,
+    sourceSurface: PlaySourceSurface,
+  ): void;
+  clearPendingSeek(): void;
   toggleEpisode(episode: ActiveEpisodeSnapshot, sourceSurface: PlaySourceSurface): void;
   resume(sourceSurface?: PlaySourceSurface): void;
   pause(): void;
@@ -132,6 +139,7 @@ export function createPlayerStore(): PlayerStore {
     lastSourceSurface: 'player',
     seekRequestId: 0,
     retryRequestId: 0,
+    pendingSeekSec: null,
   };
 
   let lastTimePersistMs = 0;
@@ -284,6 +292,7 @@ export function createPlayerStore(): PlayerStore {
         positions,
         lastSourceSurface: sourceSurface,
         seekRequestId: shouldRestart ? state.seekRequestId + 1 : state.seekRequestId,
+        pendingSeekSec: null,
       };
 
       persist();
@@ -294,6 +303,62 @@ export function createPlayerStore(): PlayerStore {
         episodeNumber: episode.episodeNumber,
         sourceSurface,
       });
+      emitState();
+    },
+
+    playEpisodeAt(episode, startTimeSec, sourceSurface) {
+      const isSameEpisode = state.activeEpisode?.slug === episode.slug;
+      const saved = state.positions[episode.slug];
+      const nextDuration = isSameEpisode ? state.durationSec : (saved?.durationSec ?? 0);
+      const max = nextDuration > 0 ? nextDuration : Number.POSITIVE_INFINITY;
+      const safeTarget = clamp(startTimeSec, 0, max);
+
+      if (!isSameEpisode) {
+        emittedMilestones = new Set<ProgressMilestone>();
+      }
+      lastTimePersistMs = Date.now();
+
+      const positions = {
+        ...state.positions,
+        [episode.slug]: {
+          currentTimeSec: safeTarget,
+          durationSec: nextDuration,
+          completed: false,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+
+      state = {
+        ...state,
+        activeEpisode: episode,
+        isPlaying: true,
+        isLoading: !isSameEpisode || state.hasError,
+        hasError: false,
+        isMinimized: false,
+        currentTimeSec: safeTarget,
+        durationSec: nextDuration,
+        positions,
+        lastSourceSurface: sourceSurface,
+        seekRequestId: state.seekRequestId + 1,
+        pendingSeekSec: safeTarget,
+      };
+
+      persist();
+      emitAudioStarted();
+      emitTelemetry({
+        type: 'play',
+        episodeSlug: episode.slug,
+        episodeNumber: episode.episodeNumber,
+        sourceSurface,
+      });
+      emitState();
+    },
+
+    clearPendingSeek() {
+      if (state.pendingSeekSec === null) {
+        return;
+      }
+      state = { ...state, pendingSeekSec: null };
       emitState();
     },
 
@@ -486,6 +551,7 @@ export function createPlayerStore(): PlayerStore {
         isMinimized: false,
         currentTimeSec: 0,
         durationSec: 0,
+        pendingSeekSec: null,
       };
       lastTimePersistMs = 0;
       emittedMilestones = new Set<ProgressMilestone>();

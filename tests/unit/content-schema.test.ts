@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { episodeSchema, getEpisodeSlugFromId } from '../../src/content/schema';
+import {
+  episodeSchema,
+  getEpisodeSlugFromId,
+  parseDurationToSeconds,
+} from '../../src/content/schema';
 
 describe('episodes content schema (src/content/schema.ts)', () => {
   const validFullEpisode = {
@@ -96,5 +100,78 @@ describe('episodes content schema (src/content/schema.ts)', () => {
     expect(getEpisodeSlugFromId('pt-br/ep-001-bem-vindo.mdx')).toBe('ep-001-bem-vindo');
     expect(getEpisodeSlugFromId('en/ep-002-cloud-native.md')).toBe('ep-002-cloud-native');
     expect(getEpisodeSlugFromId('pt-br/ep-003-observabilidade')).toBe('ep-003-observabilidade');
+  });
+
+  it('defaults optional takeaways, chapters, and guests to empty arrays when omitted', () => {
+    const parsed = episodeSchema.parse(validFullEpisode);
+
+    expect(parsed.takeaways).toEqual([]);
+    expect(parsed.chapters).toEqual([]);
+    expect(parsed.guests).toEqual([]);
+  });
+
+  it('accepts valid takeaways, chapters, and guests with safe avatar and link URLs', () => {
+    const parsed = episodeSchema.parse({
+      ...validFullEpisode,
+      takeaways: ['Comece com monólito modular antes de microserviços.'],
+      chapters: [
+        { time: '00:00', title: 'Introdução' },
+        { time: '1:05:30', title: 'Encerramento' },
+      ],
+      guests: [
+        {
+          name: 'Ana Silva',
+          role: 'Principal Cloud Architect',
+          bio: 'Especialista em sistemas distribuídos.',
+          avatarUrl: '/images/guest-ana.jpg',
+          url: 'https://example.com/ana',
+        },
+      ],
+    });
+
+    expect(parsed.takeaways).toHaveLength(1);
+    expect(parsed.chapters).toHaveLength(2);
+    expect(parsed.guests).toHaveLength(1);
+  });
+
+  it('rejects out-of-range chapter timestamps and unsafe guest avatarUrl protocols', () => {
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        chapters: [{ time: '99:99', title: 'Invalid seconds' }],
+      }),
+    ).toThrow();
+
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        chapters: [{ time: '1:65:00', title: 'Invalid minutes' }],
+      }),
+    ).toThrow();
+
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        guests: [{ name: 'Bad', avatarUrl: 'javascript:alert(1)' }],
+      }),
+    ).toThrow();
+
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        guests: [{ name: 'Bad', avatarUrl: '//evil.example/avatar.png' }],
+      }),
+    ).toThrow();
+  });
+
+  it('parses valid MM:SS and H:MM:SS durations to seconds and returns 0 for invalid values', () => {
+    expect(parseDurationToSeconds('00:00')).toBe(0);
+    expect(parseDurationToSeconds('05:30')).toBe(330);
+    expect(parseDurationToSeconds('38:45')).toBe(2325);
+    expect(parseDurationToSeconds('1:05:30')).toBe(3930);
+    expect(parseDurationToSeconds('99:99')).toBe(0);
+    expect(parseDurationToSeconds('1:60:00')).toBe(0);
+    expect(parseDurationToSeconds('05:60')).toBe(0);
+    expect(parseDurationToSeconds('invalid')).toBe(0);
   });
 });

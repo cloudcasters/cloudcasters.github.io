@@ -326,4 +326,59 @@ describe('playerStore (src/lib/playerStore.ts)', () => {
       unsub();
     });
   });
+
+  describe('atomic chapter playback via playEpisodeAt()', () => {
+    it('activates an inactive episode at the requested chapter timestamp with pendingSeekSec set', () => {
+      const store = createPlayerStore();
+      const audioStartedSpy = vi.fn();
+      const unsub = store.onAudioStarted(audioStartedSpy);
+
+      store.playEpisodeAt(ep1, 330, 'detail');
+      const snap = store.getSnapshot();
+
+      expect(snap.activeEpisode).toEqual(ep1);
+      expect(snap.isPlaying).toBe(true);
+      expect(snap.currentTimeSec).toBe(330);
+      expect(snap.pendingSeekSec).toBe(330);
+      expect(snap.seekRequestId).toBeGreaterThan(0);
+      expect(audioStartedSpy).toHaveBeenCalledTimes(1);
+      expect(getPlayerState().positions[ep1.slug]?.currentTimeSec).toBe(330);
+      expect(getPlayerState().positions[ep1.slug]?.completed).toBe(false);
+
+      store.clearPendingSeek();
+      expect(store.getSnapshot().pendingSeekSec).toBeNull();
+      unsub();
+    });
+
+    it('seeks an already-completed or paused active episode to the chapter timestamp instead of resetting to 0', () => {
+      const store = createPlayerStore();
+      store.playEpisode(ep1, 'detail');
+      store.updateTime(295, 300, 10_000);
+      store.markEnded();
+      expect(getPlayerState().positions[ep1.slug]?.completed).toBe(true);
+
+      store.playEpisodeAt(ep1, 180, 'detail');
+      const snap = store.getSnapshot();
+
+      expect(snap.isPlaying).toBe(true);
+      expect(snap.currentTimeSec).toBe(180);
+      expect(snap.pendingSeekSec).toBe(180);
+      expect(getPlayerState().positions[ep1.slug]?.completed).toBe(false);
+    });
+
+    it('clamps negative, NaN, and past-duration chapter timestamps safely', () => {
+      const store = createPlayerStore();
+      store.playEpisode(ep1, 'detail');
+      store.updateTime(10, 300, 10_000);
+
+      store.playEpisodeAt(ep1, -50, 'detail');
+      expect(store.getSnapshot().currentTimeSec).toBe(0);
+
+      store.playEpisodeAt(ep1, Number.NaN, 'detail');
+      expect(store.getSnapshot().currentTimeSec).toBe(0);
+
+      store.playEpisodeAt(ep1, 999, 'detail');
+      expect(store.getSnapshot().currentTimeSec).toBe(300);
+    });
+  });
 });
