@@ -1,0 +1,33 @@
+---
+import { DEFAULT_LOCALE } from '../i18n/config';
+import { getPagePath, t } from '../i18n/utils';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const locale = DEFAULT_LOCALE;
+---
+
+<BaseLayout
+  title={t(locale, 'notFound.title')}
+  description={t(locale, 'notFound.description')}
+  locale={locale}
+>
+  <section class="cc-container flex flex-col items-center justify-center py-24 text-center">
+    <p
+      class="m-0 rounded-full bg-[var(--cc-accent-soft)] px-4 py-1 text-sm font-extrabold text-[var(--cc-accent-primary)]"
+    >
+      {t(locale, 'notFound.code')}
+    </p>
+    <h1 class="mt-4 text-3xl font-extrabold sm:text-5xl">{t(locale, 'notFound.title')}</h1>
+    <p class="mt-4 max-w-lg text-base text-[var(--cc-text-secondary)] sm:text-lg">
+      {t(locale, 'notFound.description')}
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href={getPagePath(locale, 'home')} class="cc-btn-primary">
+        {t(locale, 'notFound.backHome')}
+      </a>
+      <a href={getPagePath(locale, 'episodes')} class="cc-btn-secondary">
+        {t(locale, 'notFound.browseEpisodes')}
+      </a>
+    </div>
+  </section>
+</BaseLayout>
