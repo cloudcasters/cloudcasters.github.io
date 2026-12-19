@@ -1,0 +1,65 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { SITE } from '../data/site';
+import { DEFAULT_LOCALE, LOCALE_BCP47, type Locale } from '../i18n/config';
+import { t } from '../i18n/utils';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  locale?: Locale;
+}
+
+const {
+  title = SITE.name,
+  description = SITE.description[DEFAULT_LOCALE],
+  locale = DEFAULT_LOCALE,
+} = Astro.props;
+
+const pageTitle = title === SITE.name ? SITE.name : `${title} | ${SITE.name}`;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang={LOCALE_BCP47[locale]} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      (() => {
+        const apply = (doc) => {
+          let theme = 'light';
+          try {
+            if (window.localStorage.getItem('cc-theme') === 'dark') {
+              theme = 'dark';
+            }
+          } catch {
+            // Private browsing / restricted storage fallback: keep light default
+          }
+          doc.documentElement.dataset.theme = theme;
+        };
+        apply(document);
+        document.addEventListener('astro:before-swap', (ev) => {
+          if (ev && ev.newDocument) {
+            apply(ev.newDocument);
+          }
+        });
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="cc-skip-link" href="#main-content">{t(locale, 'nav.skipToContent')}</a>
+    <Header locale={locale} currentPath={currentPath} />
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+  </body>
+</html>

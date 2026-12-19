@@ -1,18 +1,22 @@
 ---
-// Minimal bootstrap entry page for Task 1 verification.
-// Replaced by the full BeatX-inspired Home page in Task 11.
+import { SITE } from '../data/site';
+import { DEFAULT_LOCALE } from '../i18n/config';
+import { t } from '../i18n/utils';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const locale = DEFAULT_LOCALE;
 ---
 
-<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cloud Casters</title>
-  </head>
-  <body>
-    <main>
-      <h1>Cloud Casters</h1>
-    </main>
-  </body>
-</html>
+<BaseLayout title={SITE.name} description={SITE.description[locale]} locale={locale}>
+  <section class="cc-container py-16">
+    <p class="text-sm font-semibold uppercase tracking-wide text-[var(--cc-accent-primary)]">
+      {t(locale, 'home.eyebrow')}
+    </p>
+    <h1 class="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
+      {SITE.name}
+    </h1>
+    <p class="mt-4 max-w-2xl text-lg text-[var(--cc-text-secondary)]">
+      {SITE.tagline[locale]}
+    </p>
+  </section>
+</BaseLayout>

@@ -1,0 +1,147 @@
+---
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const labelDark = t(locale, 'theme.switchToDark');
+const labelLight = t(locale, 'theme.switchToLight');
+---
+
+<button
+  type="button"
+  class="cc-theme-toggle"
+  data-theme-toggle
+  data-label-dark={labelDark}
+  data-label-light={labelLight}
+  aria-label={labelDark}
+  aria-pressed="false"
+>
+  <svg
+    class="cc-icon-sun"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2"></path>
+    <path d="M12 20v2"></path>
+    <path d="m4.93 4.93 1.41 1.41"></path>
+    <path d="m17.66 17.66 1.41 1.41"></path>
+    <path d="M2 12h2"></path>
+    <path d="M20 12h2"></path>
+    <path d="m6.34 17.66-1.41 1.41"></path>
+    <path d="m19.07 4.93-1.41 1.41"></path>
+  </svg>
+  <svg
+    class="cc-icon-moon"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+  </svg>
+</button>
+
+<style>
+  .cc-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface-subtle);
+    color: var(--cc-text-primary);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      transform 150ms ease;
+  }
+
+  .cc-theme-toggle:hover {
+    border-color: var(--cc-border-strong);
+    background: var(--cc-bg-surface);
+  }
+
+  .cc-icon-sun {
+    display: none;
+  }
+
+  .cc-icon-moon {
+    display: block;
+  }
+
+  :global([data-theme='dark']) .cc-icon-sun {
+    display: block;
+  }
+
+  :global([data-theme='dark']) .cc-icon-moon {
+    display: none;
+  }
+</style>
+
+<script>
+  import { getTheme, setTheme, subscribeThemeChange, type Theme } from '../lib/storage';
+
+  function applyTheme(theme: Theme): void {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      const isDark = theme === 'dark';
+      btn.setAttribute('aria-pressed', String(isDark));
+      btn.setAttribute(
+        'aria-label',
+        isDark ? (btn.dataset.labelLight ?? '') : (btn.dataset.labelDark ?? ''),
+      );
+    });
+  }
+
+  function bindThemeToggles(): void {
+    applyTheme(getTheme());
+
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') {
+        return;
+      }
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const next: Theme = getTheme() === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+        applyTheme(next);
+        window.dispatchEvent(new CustomEvent('cc:theme-change', { detail: { theme: next } }));
+      });
+    });
+  }
+
+  declare global {
+    interface Window {
+      __ccThemeListenersBound?: boolean;
+    }
+  }
+
+  if (!window.__ccThemeListenersBound) {
+    window.__ccThemeListenersBound = true;
+    subscribeThemeChange((theme) => applyTheme(theme));
+    document.addEventListener('astro:after-swap', () => applyTheme(getTheme()));
+    document.addEventListener('astro:page-load', () => bindThemeToggles());
+  }
+
+  bindThemeToggles();
+</script>

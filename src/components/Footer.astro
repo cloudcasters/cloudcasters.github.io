@@ -1,0 +1,115 @@
+---
+import { SITE } from '../data/site';
+import type { Locale } from '../i18n/config';
+import { getPagePath, t } from '../i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const year = new Date().getUTCFullYear();
+---
+
+<footer class="cc-footer">
+  <div class="cc-container cc-footer-inner">
+    <div class="cc-footer-brand">
+      <a href={getPagePath(locale, 'home')} class="cc-footer-title">{SITE.name}</a>
+      <p class="cc-footer-tagline">{t(locale, 'footer.tagline')}</p>
+    </div>
+
+    <div class="cc-footer-links">
+      <a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a>
+      <a href={getPagePath(locale, 'episodes')}>{t(locale, 'nav.episodes')}</a>
+      <a href={getPagePath(locale, 'about')}>{t(locale, 'nav.about')}</a>
+      <a href={getPagePath(locale, 'privacy')}>{t(locale, 'nav.privacy')}</a>
+      <button type="button" class="cc-cookie-manage-btn" data-open-consent>
+        {t(locale, 'consent.manageCookies')}
+      </button>
+    </div>
+  </div>
+
+  <div class="cc-container cc-footer-bottom">
+    <p>{t(locale, 'footer.rights', { year })}</p>
+  </div>
+</footer>
+
+<style>
+  .cc-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    padding-block: 2.5rem 2rem;
+  }
+
+  .cc-footer-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 768px) {
+    .cc-footer-inner {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .cc-footer-title {
+    font-family: var(--cc-font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: var(--cc-text-primary);
+    text-decoration: none;
+  }
+
+  .cc-footer-tagline {
+    margin: 0.35rem 0 0;
+    max-width: 30rem;
+    font-size: 0.9375rem;
+    color: var(--cc-text-secondary);
+  }
+
+  .cc-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--cc-text-secondary);
+  }
+
+  .cc-footer-links a {
+    text-decoration: none;
+  }
+
+  .cc-footer-links a:hover,
+  .cc-cookie-manage-btn:hover {
+    color: var(--cc-accent-primary);
+  }
+
+  .cc-cookie-manage-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cc-footer-bottom {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--cc-border-subtle);
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-footer-bottom p {
+    margin: 0;
+  }
+</style>
