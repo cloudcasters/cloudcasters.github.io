@@ -1,0 +1,108 @@
+/*
+ * Cloud Casters Design Tokens
+ * Modeled after BeatX light-first podcast aesthetic with a full Dark mode variant.
+ * All text/surface pairs target WCAG 2.1 AA (>= 4.5:1 for normal text, >= 3:1 for large/UI).
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --cc-bg-canvas: #f8f9fc;
+  --cc-bg-surface: #ffffff;
+  --cc-bg-surface-subtle: #f1f4f9;
+  --cc-bg-surface-elevated: #ffffff;
+  --cc-bg-hero-start: #ffffff;
+  --cc-bg-hero-end: #eef2ff;
+  --cc-bg-player: rgba(255, 255, 255, 0.96);
+
+  /* Typography */
+  --cc-text-primary: #111827;
+  --cc-text-secondary: #4b5563;
+  --cc-text-muted: #5b6475;
+  --cc-text-on-accent: #ffffff;
+
+  /* Borders & Dividers */
+  --cc-border-subtle: #e5e7f0;
+  --cc-border-strong: #cbd5e1;
+
+  /* Brand & Podcast Accents (Cloud Indigo + BeatX Studio Coral) */
+  --cc-accent-primary: #4338ca;
+  --cc-accent-primary-hover: #3730a3;
+  --cc-accent-soft: #eef2ff;
+  --cc-accent-wave: #e11d48;
+  --cc-accent-wave-soft: #ffe4e6;
+  --cc-accent-sky: #0369a1;
+
+  /* Semantic Status */
+  --cc-status-error: #b91c1c;
+  --cc-status-error-bg: #fef2f2;
+  --cc-status-success: #15803d;
+  --cc-status-success-bg: #f0fdf4;
+
+  /* Shadows */
+  --cc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --cc-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --cc-shadow-player: 0 -8px 30px rgba(15, 23, 42, 0.1);
+
+  /* Layout & Radii */
+  --cc-radius-sm: 0.5rem;
+  --cc-radius-md: 0.875rem;
+  --cc-radius-lg: 1.25rem;
+  --cc-radius-pill: 9999px;
+  --cc-container-max: 74rem;
+  --cc-header-height: 4.5rem;
+  --cc-player-height: 5.5rem;
+
+  /* Typography Families */
+  --cc-font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --cc-font-display:
+    'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --cc-font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --cc-bg-canvas: #0b0f1a;
+  --cc-bg-surface: #131a2a;
+  --cc-bg-surface-subtle: #1b2438;
+  --cc-bg-surface-elevated: #182136;
+  --cc-bg-hero-start: #111827;
+  --cc-bg-hero-end: #171f36;
+  --cc-bg-player: rgba(19, 26, 42, 0.96);
+
+  /* Typography */
+  --cc-text-primary: #f3f4f6;
+  --cc-text-secondary: #cbd5e1;
+  --cc-text-muted: #94a3b8;
+  --cc-text-on-accent: #ffffff;
+
+  /* Borders & Dividers */
+  --cc-border-subtle: #24304a;
+  --cc-border-strong: #374769;
+
+  /* Brand & Podcast Accents */
+  --cc-accent-primary: #6366f1;
+  --cc-accent-primary-hover: #818cf8;
+  --cc-accent-soft: rgba(99, 102, 241, 0.16);
+  --cc-accent-wave: #fb7185;
+  --cc-accent-wave-soft: rgba(251, 113, 133, 0.16);
+  --cc-accent-sky: #38bdf8;
+
+  /* Semantic Status */
+  --cc-status-error: #fca5a5;
+  --cc-status-error-bg: rgba(185, 28, 28, 0.2);
+  --cc-status-success: #86efac;
+  --cc-status-success-bg: rgba(21, 128, 61, 0.2);
+
+  /* Shadows */
+  --cc-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --cc-shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --cc-shadow-player: 0 -10px 32px rgba(0, 0, 0, 0.55);
+}

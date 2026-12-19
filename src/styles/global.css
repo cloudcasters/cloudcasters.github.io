@@ -1,0 +1,222 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    font-family: var(--cc-font-sans);
+    background-color: var(--cc-bg-canvas);
+    color: var(--cc-text-primary);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--cc-bg-canvas);
+    color: var(--cc-text-primary);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--cc-font-display);
+    color: var(--cc-text-primary);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: transparent;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cc-accent-primary);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+}
+
+.cc-container {
+  width: 100%;
+  max-width: var(--cc-container-max);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .cc-container {
+    padding-inline: 2rem;
+  }
+}
+
+.cc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-accent-primary);
+  color: var(--cc-text-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cc-skip-link:focus {
+  left: 0.75rem;
+}
+
+.cc-surface-card {
+  background: var(--cc-bg-surface);
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-sm);
+}
+
+.cc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  border-radius: var(--cc-radius-pill);
+  border: 1px solid transparent;
+  background: var(--cc-accent-primary);
+  color: var(--cc-text-on-accent);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cc-btn-primary:hover {
+  background: var(--cc-accent-primary-hover);
+}
+
+.cc-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.35rem;
+  border-radius: var(--cc-radius-pill);
+  border: 1px solid var(--cc-border-strong);
+  background: var(--cc-bg-surface);
+  color: var(--cc-text-primary);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cc-btn-secondary:hover {
+  background: var(--cc-bg-surface-subtle);
+}
+
+/* MDX Show-Notes Prose Styling */
+.cc-prose {
+  color: var(--cc-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.cc-prose > * + * {
+  margin-top: 1.15rem;
+}
+
+.cc-prose h2 {
+  margin-top: 2rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.cc-prose h3 {
+  margin-top: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.cc-prose a {
+  color: var(--cc-accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cc-prose ul,
+.cc-prose ol {
+  padding-left: 1.5rem;
+}
+
+.cc-prose ul {
+  list-style-type: disc;
+}
+
+.cc-prose ol {
+  list-style-type: decimal;
+}
+
+.cc-prose li + li {
+  margin-top: 0.4rem;
+}
+
+.cc-prose blockquote {
+  border-left: 3px solid var(--cc-accent-primary);
+  padding: 0.75rem 1.25rem;
+  background: var(--cc-bg-surface-subtle);
+  border-radius: 0 var(--cc-radius-sm) var(--cc-radius-sm) 0;
+  color: var(--cc-text-primary);
+}
+
+.cc-prose code {
+  font-family: var(--cc-font-mono);
+  font-size: 0.875em;
+  background: var(--cc-bg-surface-subtle);
+  border: 1px solid var(--cc-border-subtle);
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+}
+
+.cc-prose pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--cc-radius-md);
+  overflow-x: auto;
+  border: 1px solid var(--cc-border-subtle);
+}
+
+.cc-prose pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+/* Safe bottom padding when the docked PersistentPlayer is active */
+body[data-player-active='true'] main {
+  padding-bottom: calc(var(--cc-player-height) + 2rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
