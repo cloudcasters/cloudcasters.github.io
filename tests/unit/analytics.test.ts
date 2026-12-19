@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  initAnalyticsTelemetry,
   initViewTransitionPageViews,
   resetAnalyticsForTests,
   setAnalyticsConsent,
   trackEvent,
   trackPageView,
 } from '../../src/lib/analytics';
+import { createPlayerStore } from '../../src/lib/playerStore';
+import { resetMemoryStorageFallback } from '../../src/lib/storage';
 
 describe('analytics (src/lib/analytics.ts)', () => {
   let gtagMock: ReturnType<typeof vi.fn>;
@@ -131,10 +134,98 @@ describe('analytics (src/lib/analytics.ts)', () => {
       vi.stubGlobal('document', undefined);
       try {
         const cleanup = initViewTransitionPageViews();
+        const telemetryCleanup = initAnalyticsTelemetry();
         expect(() => cleanup()).not.toThrow();
+        expect(() => telemetryCleanup()).not.toThrow();
       } finally {
         vi.unstubAllGlobals();
       }
+    });
+  });
+
+  describe('initAnalyticsTelemetry (all 10 custom events)', () => {
+    it('wires player, media toggle, video watch, theme toggle, subscribe, and resource events', () => {
+      window.localStorage.clear();
+      resetMemoryStorageFallback();
+
+      const store = createPlayerStore();
+      const cleanup = initAnalyticsTelemetry(store);
+      initAnalyticsTelemetry(store); // idempotent
+
+      const ep = {
+        slug: 'ep-001',
+        episodeNumber: 1,
+        title: 'Episódio 1',
+        audioUrl: 'https://cdn.example.com/ep-001.mp3',
+        coverImage: '/images/podcast-cover.svg',
+        episodePath: '/episodios/ep-001/',
+      };
+
+      // Audio events via playerStore
+      store.playEpisode(ep, 'hero');
+      store.updateTime(100, 400, 10_000);
+      store.setPlaybackRate(1.5);
+      store.pause();
+
+      // Media toggle, video start/progress, and theme toggle events
+      window.dispatchEvent(
+        new CustomEvent('cc:media-mode-toggle', {
+          detail: { episodeSlug: 'ep-001', mode: 'video' },
+        }),
+      );
+      window.dispatchEvent(
+        new CustomEvent('cc:video-telemetry', {
+          detail: { type: 'watch_start', episodeSlug: 'ep-001', youtubeId: 'dQw4w9WgXcQ' },
+        }),
+      );
+      window.dispatchEvent(
+        new CustomEvent('cc:video-telemetry', {
+          detail: {
+            type: 'watch_progress',
+            episodeSlug: 'ep-001',
+            youtubeId: 'dQw4w9WgXcQ',
+            milestone: 50,
+          },
+        }),
+      );
+      window.dispatchEvent(
+        new CustomEvent('cc:theme-change', {
+          detail: { theme: 'dark' },
+        }),
+      );
+
+      // Declarative outbound subscribe and resource link clicks
+      const subLink = document.createElement('a');
+      subLink.dataset.trackSubscribe = 'spotify';
+      subLink.dataset.trackPlacement = 'hero';
+      document.body.appendChild(subLink);
+      subLink.click();
+      subLink.remove();
+
+      const resLink = document.createElement('a');
+      resLink.dataset.trackResource = '';
+      resLink.dataset.episodeSlug = 'ep-001';
+      resLink.dataset.linkUrl = 'https://www.cncf.io/';
+      resLink.dataset.linkTitle = 'CNCF';
+      document.body.appendChild(resLink);
+      resLink.click();
+      resLink.remove();
+
+      cleanup();
+
+      const firedNames = gtagMock.mock.calls.map((call) => call[1]);
+      expect(firedNames).toEqual([
+        'audio_play',
+        'audio_progress',
+        'audio_speed_change',
+        'audio_pause',
+        'media_mode_toggle',
+        'video_watch_start',
+        'video_watch_progress',
+        'theme_toggle',
+        'subscribe_click',
+        'resource_click',
+      ]);
     });
   });
 });

@@ -114,5 +114,11 @@ const ga4MeasurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID ?? '').trim(
     <Footer locale={locale} />
     <PersistentPlayer client:load locale={locale} transition:persist="cc-audio-player" />
     <ConsentBanner client:load locale={locale} transition:persist="cc-consent-banner" />
+    <script>
+      import { initAnalyticsTelemetry, initViewTransitionPageViews } from '../lib/analytics';
+
+      initViewTransitionPageViews();
+      initAnalyticsTelemetry();
+    </script>
   </body>
 </html>
