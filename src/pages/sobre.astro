@@ -12,7 +12,7 @@ const hosts: readonly HostProfile[] = SITE.hosts;
 <BaseLayout title={t(locale, 'about.title')} description={SITE.mission[locale]} locale={locale}>
   <section class="cc-page-hero">
     <div class="cc-container">
-      <p class="text-xs font-extrabold uppercase tracking-wider text-[var(--cc-accent-primary)]">
+      <p class="text-xs font-extrabold uppercase tracking-wider text-[var(--cc-accent-text)]">
         {SITE.name}
       </p>
       <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">{t(locale, 'about.title')}</h1>
@@ -48,7 +48,7 @@ const hosts: readonly HostProfile[] = SITE.hosts;
                     />
                   ) : (
                     <div
-                      class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--cc-accent-soft)] text-xl font-extrabold text-[var(--cc-accent-primary)]"
+                      class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--cc-accent-soft)] text-xl font-extrabold text-[var(--cc-accent-text)]"
                       aria-hidden="true"
                       data-host-monogram
                     >
@@ -57,7 +57,7 @@ const hosts: readonly HostProfile[] = SITE.hosts;
                   )}
                   <div>
                     <h3 class="text-lg font-bold">{host.name}</h3>
-                    <p class="m-0 text-sm font-medium text-[var(--cc-accent-primary)]">
+                    <p class="m-0 text-sm font-medium text-[var(--cc-accent-text)]">
                       {host.role[locale]}
                     </p>
                   </div>

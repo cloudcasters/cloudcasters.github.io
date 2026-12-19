@@ -147,7 +147,7 @@
 }
 
 .cc-prose a {
-  color: var(--cc-accent-primary);
+  color: var(--cc-accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -187,12 +187,16 @@
 }
 
 .cc-prose pre {
-  background: #0f172a;
+  background: #0f172a !important;
   color: #e2e8f0;
   padding: 1.125rem 1.25rem;
   border-radius: var(--cc-radius-md);
   overflow-x: auto;
   border: 1px solid var(--cc-border-subtle);
+}
+
+.cc-prose pre span[style*='#6A737D'] {
+  color: #94a3b8 !important;
 }
 
 .cc-prose pre code {

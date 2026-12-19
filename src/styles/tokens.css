@@ -30,8 +30,9 @@
   /* Brand & Podcast Accents (Cloud Indigo + BeatX Studio Coral) */
   --cc-accent-primary: #4338ca;
   --cc-accent-primary-hover: #3730a3;
+  --cc-accent-text: #4338ca;
   --cc-accent-soft: #eef2ff;
-  --cc-accent-wave: #e11d48;
+  --cc-accent-wave: #be123c;
   --cc-accent-wave-soft: #ffe4e6;
   --cc-accent-sky: #0369a1;
 
@@ -88,11 +89,12 @@
   --cc-border-strong: #374769;
 
   /* Brand & Podcast Accents */
-  --cc-accent-primary: #6366f1;
-  --cc-accent-primary-hover: #818cf8;
-  --cc-accent-soft: rgba(99, 102, 241, 0.16);
-  --cc-accent-wave: #fb7185;
-  --cc-accent-wave-soft: rgba(251, 113, 133, 0.16);
+  --cc-accent-primary: #4f46e5;
+  --cc-accent-primary-hover: #4338ca;
+  --cc-accent-text: #a5b4fc;
+  --cc-accent-soft: rgba(99, 102, 241, 0.2);
+  --cc-accent-wave: #fda4af;
+  --cc-accent-wave-soft: rgba(244, 63, 94, 0.22);
   --cc-accent-sky: #38bdf8;
 
   /* Semantic Status */

@@ -138,7 +138,7 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
         {t(locale, 'consent.message')}{' '}
         <a
           href={getPagePath(locale, 'privacy')}
-          class="font-semibold text-[var(--cc-accent-primary)] underline underline-offset-2"
+          class="font-semibold text-[var(--cc-accent-text)] underline underline-offset-2"
         >
           {t(locale, 'consent.learnMore')}
         </a>
