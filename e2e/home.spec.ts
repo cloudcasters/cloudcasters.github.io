@@ -40,4 +40,22 @@ test.describe('Home page (/)', () => {
       'Arquitetura Cloud-Native na Prática',
     );
   });
+
+  test('renders Topics Bento and exclusive native FAQ accordion (<details name="cc-faq">)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await expect(page.locator('[data-topics-bento]')).toBeVisible();
+
+    const faqItems = page.locator('[data-faq-section] details[name="cc-faq"]');
+    await expect(faqItems).toHaveCount(4);
+    await expect(faqItems.nth(0)).toHaveAttribute('open', '');
+    await expect(faqItems.nth(1)).not.toHaveAttribute('open', '');
+
+    // Opening second FAQ item automatically closes the first via native exclusive <details name>
+    await faqItems.nth(1).locator('summary').click();
+    await expect(faqItems.nth(1)).toHaveAttribute('open', '');
+    await expect(faqItems.nth(0)).not.toHaveAttribute('open', '');
+  });
 });

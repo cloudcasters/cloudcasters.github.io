@@ -1,9 +1,11 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
+import studioHero from '../assets/images/studio-hero.png';
 import EpisodeCard from '../components/EpisodeCard.astro';
 import SubscribeBar from '../components/SubscribeBar.astro';
 import { getEpisodeSlugFromId } from '../content/schema';
-import { SITE } from '../data/site';
+import { SITE, type HostProfile } from '../data/site';
 import { DEFAULT_LOCALE } from '../i18n/config';
 import { formatEpisodeDate, getEpisodePath, getPagePath, t } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -20,7 +22,8 @@ const publishedEpisodes = (
 );
 
 const latestEpisode = publishedEpisodes[0] ?? null;
-const recentEpisodes = publishedEpisodes.slice(1, 7);
+const homeListEpisodes = publishedEpisodes.slice(0, 5);
+const miniPreviewEpisodes = publishedEpisodes.slice(0, 2);
 
 const latestSlug = latestEpisode ? getEpisodeSlugFromId(latestEpisode.id) : null;
 const latestPath = latestSlug ? getEpisodePath(locale, latestSlug) : null;
@@ -35,143 +38,483 @@ const latestSnapshot: ActiveEpisodeSnapshot | null =
         episodePath: latestPath,
       }
     : null;
+
+const primaryHost: HostProfile | undefined = SITE.hosts[0];
+const episodesPath = getPagePath(locale, 'episodes');
 ---
 
 <BaseLayout title={SITE.name} description={SITE.description[locale]} locale={locale}>
-  {/* BeatX-inspired Podcast Hero */}
-  <section class="cc-hero">
-    <div class="cc-container cc-hero-grid">
-      <div class="cc-hero-content">
-        <p class="cc-eyebrow">{t(locale, 'home.eyebrow')}</p>
-        <h1 class="cc-hero-title">{SITE.name}</h1>
-        <p class="cc-hero-tagline">{SITE.tagline[locale]}</p>
+  {/* 1. Centered Editorial Studio Hero */}
+  <section class="cc-hero-shell cc-home-hero">
+    <div class="cc-container cc-home-hero-inner">
+      <p class="cc-eyebrow">{t(locale, 'home.eyebrow')}</p>
 
+      <h1 class="cc-home-h1">
+        {t(locale, 'home.heroTitlePrefix')}{' '}
+        <span class="cc-accent-italic">{t(locale, 'home.heroTitleAccent')}</span>{' '}
+        {t(locale, 'home.heroTitleSuffix')}
+      </h1>
+
+      <p class="cc-home-lead">{SITE.tagline[locale]}</p>
+
+      <div class="cc-hero-cta-row">
         {
-          latestEpisode && latestSnapshot && latestPath ? (
-            <div class="cc-featured-box cc-surface-card" data-hero-featured>
-              <div class="cc-featured-meta">
-                <span class="cc-live-pill">{t(locale, 'home.latestBadge')}</span>
-                <span class="cc-meta-item">
-                  {t(locale, 'episode.numberLabel', { number: latestEpisode.data.episodeNumber })}
-                </span>
-                <span class="cc-meta-item">•</span>
-                <time datetime={latestEpisode.data.pubDate.toISOString()} class="cc-meta-item">
-                  {formatEpisodeDate(locale, latestEpisode.data.pubDate)}
-                </time>
-                <span class="cc-meta-item">•</span>
-                <span class="cc-meta-item tabular-nums">{latestEpisode.data.duration}</span>
-              </div>
-
-              <h2 class="cc-featured-title">
-                <a href={latestPath}>{latestEpisode.data.title}</a>
-              </h2>
-              <p class="cc-featured-summary">{latestEpisode.data.summary}</p>
-
-              <div class="cc-featured-actions">
-                <button
-                  type="button"
-                  class="cc-btn-primary"
-                  data-hero-play
-                  data-play-episode={JSON.stringify(latestSnapshot)}
-                  data-play-episode-slug={latestSnapshot.slug}
-                  data-play-surface="hero"
-                  data-label-play={t(locale, 'home.listenNow')}
-                  data-label-pause={t(locale, 'episodes.pauseEpisode')}
-                  data-playing="false"
-                  aria-pressed="false"
-                >
-                  <span aria-hidden="true">▶</span>
-                  <span data-play-label>{t(locale, 'home.listenNow')}</span>
-                </button>
-                <a href={latestPath} class="cc-btn-secondary">
-                  {t(locale, 'home.viewEpisode')}
-                </a>
-              </div>
-            </div>
+          latestSnapshot ? (
+            <button
+              type="button"
+              class="cc-btn-primary"
+              data-hero-play
+              data-play-episode={JSON.stringify(latestSnapshot)}
+              data-play-episode-slug={latestSnapshot.slug}
+              data-play-surface="hero"
+              data-label-play={t(locale, 'home.listenNow')}
+              data-label-pause={t(locale, 'episodes.pauseEpisode')}
+              data-playing="false"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">▶</span>
+              <span data-play-label>{t(locale, 'home.listenNow')}</span>
+            </button>
           ) : (
-            <div class="cc-featured-box cc-surface-card" data-home-empty>
-              <h2 class="cc-featured-title">{t(locale, 'home.emptyTitle')}</h2>
-              <p class="cc-featured-summary">{t(locale, 'home.emptyDescription')}</p>
-            </div>
+            <a href="#subscribe" class="cc-btn-primary">
+              {t(locale, 'nav.subscribeCta')}
+            </a>
           )
         }
-
-        <div class="mt-7">
-          <SubscribeBar locale={locale} placement="hero" />
-        </div>
+        <a href={episodesPath} class="cc-btn-secondary">
+          {t(locale, 'home.browseEpisodes')}
+        </a>
       </div>
 
-      <div class="cc-hero-artwork-wrap">
-        <div class="cc-artwork-frame">
-          <img
-            src={latestEpisode?.data.coverImage ?? SITE.defaultCoverImage}
-            alt={latestEpisode ? latestEpisode.data.title : SITE.name}
-            width="480"
-            height="480"
-            class="cc-hero-artwork"
-          />
-          <div class="cc-wave-bars" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
+      {
+        latestEpisode && latestSnapshot && latestPath ? (
+          <div class="cc-hero-media-card" data-hero-featured>
+            <Image
+              src={studioHero}
+              alt={t(locale, 'home.heroImageAlt')}
+              loading="eager"
+              class="cc-hero-media-img"
+            />
+
+            <div class="cc-hero-media-scrim" aria-hidden="true" />
+
+            <button
+              type="button"
+              class="cc-hero-center-play"
+              data-play-episode={JSON.stringify(latestSnapshot)}
+              data-play-episode-slug={latestSnapshot.slug}
+              data-play-surface="hero"
+              data-label-play={t(locale, 'episodes.playEpisode')}
+              data-label-pause={t(locale, 'episodes.pauseEpisode')}
+              data-playing="false"
+              aria-pressed="false"
+            >
+              <span class="cc-play-glyph" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7Z" />
+                </svg>
+              </span>
+              <span class="cc-pause-glyph" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+              </span>
+              <span class="sr-only" data-play-label>
+                {t(locale, 'episodes.playEpisode')}
+              </span>
+            </button>
+
+            <div class="cc-hero-media-overlay">
+              <div class="cc-hero-overlay-meta">
+                <span class="cc-hero-new-pill">
+                  {t(locale, 'episode.numberLabel', { number: latestEpisode.data.episodeNumber })} ·{' '}
+                  {t(locale, 'home.latestBadge')}
+                </span>
+                <time datetime={latestEpisode.data.pubDate.toISOString()}>
+                  {formatEpisodeDate(locale, latestEpisode.data.pubDate)}
+                </time>
+              </div>
+              <div class="cc-hero-overlay-row">
+                <a href={latestPath} class="cc-hero-overlay-title">
+                  {latestEpisode.data.title}
+                </a>
+                <span class="cc-hero-overlay-duration tabular-nums">
+                  {latestEpisode.data.duration}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div class="cc-surface-card mx-auto mt-10 max-w-xl p-8 text-center" data-home-empty>
+            <h2 class="text-xl font-semibold">{t(locale, 'home.emptyTitle')}</h2>
+            <p class="mt-2 text-[var(--cc-text-muted)]">{t(locale, 'home.emptyDescription')}</p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {/* 2. Monochrome Listening Platforms Strip */}
+  <section id="subscribe" class="cc-platforms-band">
+    <div class="cc-container">
+      <SubscribeBar locale={locale} placement="hero" variant="strip" />
+    </div>
+  </section>
+
+  {/* 3. Topics Bento Grid */}
+  <section class="cc-section" data-topics-bento>
+    <div class="cc-container">
+      <div class="cc-section-head">
+        <p class="cc-eyebrow">{t(locale, 'home.topicsEyebrow')}</p>
+        <h2 class="cc-section-h2">
+          {t(locale, 'home.topicsTitlePrefix')}{' '}
+          <span class="cc-accent-italic">{t(locale, 'home.topicsTitleAccent')}</span>
+        </h2>
+        <p class="cc-section-lead">{t(locale, 'home.topicsSubtitle')}</p>
+      </div>
+
+      <div class="cc-bento-grid">
+        {
+          SITE.topicsBento.map((topic, idx) => (
+            <div class:list={['cc-bento-card', { 'is-wide': idx < 2 }]}>
+              <div class="cc-bento-top">
+                <span class="cc-icon-badge" aria-hidden="true">
+                  {idx === 0 && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                    </svg>
+                  )}
+                  {idx === 1 && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M3 3v18h18" />
+                      <path d="m19 9-5 5-4-4-3 3" />
+                    </svg>
+                  )}
+                  {idx === 2 && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="14" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                  )}
+                  {idx === 3 && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                  )}
+                  {idx === 4 && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  )}
+                </span>
+                <a href={`${episodesPath}?tag=${topic.tag}`} class="cc-bento-tag-link">
+                  #{topic.tag} →
+                </a>
+              </div>
+
+              <h3 class="cc-bento-title">{topic.title[locale]}</h3>
+              <p class="cc-bento-desc">{topic.description[locale]}</p>
+
+              {topic.kind === 'waveform' && (
+                <div class="cc-bento-inset cc-waveform-panel" aria-hidden="true">
+                  <div class="cc-waveform-bars">
+                    {[
+                      24, 42, 68, 52, 86, 62, 95, 72, 46, 82, 58, 92, 66, 48, 74, 38, 60, 44, 28,
+                      50, 34, 20,
+                    ].map((h) => (
+                      <span style={`height: ${h}%`} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {topic.kind === 'episodes' && miniPreviewEpisodes.length > 0 && (
+                <div class="cc-bento-inset cc-mini-list">
+                  {miniPreviewEpisodes.map((entry) => {
+                    const slug = getEpisodeSlugFromId(entry.id);
+                    return (
+                      <a href={getEpisodePath(locale, slug)} class="cc-mini-row">
+                        <img
+                          src={entry.data.coverImage}
+                          alt=""
+                          width="44"
+                          height="44"
+                          loading="lazy"
+                          class="cc-mini-thumb"
+                        />
+                        <div class="min-w-0 flex-1">
+                          <p class="cc-mini-title">{entry.data.title}</p>
+                          <p class="cc-mini-meta tabular-nums">
+                            {t(locale, 'episode.numberLabel', {
+                              number: entry.data.episodeNumber,
+                            })}{' '}
+                            · {entry.data.duration}
+                          </p>
+                        </div>
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="mt-9 text-center">
+        <a href={episodesPath} class="cc-btn-primary">
+          {t(locale, 'home.topicsExploreCta')}
+        </a>
       </div>
     </div>
   </section>
 
-  {/* Recent Episodes Grid (gracefully omitted on single-episode or zero-episode state) */}
+  {/* 4. Latest Episodes + Sticky Spotlight Split (~62% / 38%) */}
   {
-    recentEpisodes.length > 0 && (
-      <section class="cc-container py-14" data-recent-episodes>
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-extrabold sm:text-3xl">{t(locale, 'home.recentTitle')}</h2>
-            <p class="mt-2 max-w-2xl text-[var(--cc-text-secondary)]">
-              {t(locale, 'home.recentSubtitle')}
-            </p>
+    homeListEpisodes.length > 0 && (
+      <section class="cc-section cc-section-soft" data-recent-episodes>
+        <div class="cc-container">
+          <div class="cc-section-head">
+            <p class="cc-eyebrow">{t(locale, 'home.recentEyebrow')}</p>
+            <h2 class="cc-section-h2">
+              {t(locale, 'home.recentTitle')}{' '}
+              <span class="cc-accent-italic">{t(locale, 'home.recentTitleAccent')}</span>
+            </h2>
+            <p class="cc-section-lead">{t(locale, 'home.recentSubtitle')}</p>
           </div>
-          <a href={getPagePath(locale, 'episodes')} class="cc-btn-secondary">
-            {t(locale, 'home.viewAllEpisodes')}
-          </a>
-        </div>
 
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {recentEpisodes.map((entry) => (
-            <EpisodeCard
-              locale={locale}
-              slug={getEpisodeSlugFromId(entry.id)}
-              episodeNumber={entry.data.episodeNumber}
-              title={entry.data.title}
-              summary={entry.data.summary}
-              pubDate={entry.data.pubDate}
-              duration={entry.data.duration}
-              coverImage={entry.data.coverImage}
-              audioUrl={entry.data.audioUrl}
-              tags={entry.data.tags}
-              hasVideo={Boolean(entry.data.youtubeId)}
-              surface="card"
-            />
-          ))}
+          <div class="cc-episodes-split">
+            <div class="cc-episodes-stack">
+              {homeListEpisodes.map((entry) => (
+                <EpisodeCard
+                  locale={locale}
+                  slug={getEpisodeSlugFromId(entry.id)}
+                  episodeNumber={entry.data.episodeNumber}
+                  title={entry.data.title}
+                  summary={entry.data.summary}
+                  pubDate={entry.data.pubDate}
+                  duration={entry.data.duration}
+                  coverImage={entry.data.coverImage}
+                  audioUrl={entry.data.audioUrl}
+                  tags={entry.data.tags}
+                  hasVideo={Boolean(entry.data.youtubeId)}
+                  surface="card"
+                  variant="row"
+                />
+              ))}
+
+              <div class="pt-2">
+                <a href={episodesPath} class="cc-inline-link">
+                  {t(locale, 'home.viewAllEpisodes')} →
+                </a>
+              </div>
+            </div>
+
+            <aside class="cc-spotlight-aside">
+              <div class="cc-focal-card p-7">
+                <p class="cc-eyebrow">{t(locale, 'home.spotlightEyebrow')}</p>
+                <h3 class="mt-3 text-xl font-semibold">{t(locale, 'home.spotlightTitle')}</h3>
+                <p class="mt-2.5 text-sm text-[var(--cc-text-muted)]">
+                  {t(locale, 'home.spotlightBody')}
+                </p>
+
+                <ul class="cc-check-list">
+                  <li>{t(locale, 'home.spotlightBullet1')}</li>
+                  <li>{t(locale, 'home.spotlightBullet2')}</li>
+                  <li>{t(locale, 'home.spotlightBullet3')}</li>
+                </ul>
+
+                <a
+                  href={SITE.youtubeChannelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="cc-btn-primary mt-6 w-full"
+                >
+                  {t(locale, 'home.spotlightCta')} ↗
+                </a>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
     )
   }
 
-  {/* Bottom Discovery & About CTA Strip */}
-  <section class="cc-container pb-16 pt-4">
-    <div
-      class="cc-surface-card flex flex-col items-start justify-between gap-6 p-7 sm:flex-row sm:items-center sm:p-9"
-    >
-      <div>
-        <h2 class="text-xl font-bold sm:text-2xl">{t(locale, 'about.title')}</h2>
-        <p class="mt-2 max-w-xl text-[var(--cc-text-secondary)]">{SITE.mission[locale]}</p>
+  {/* 5. Meet Your Host */}
+  {
+    primaryHost && (
+      <section class="cc-section">
+        <div class="cc-container">
+          <div class="cc-section-head">
+            <p class="cc-eyebrow">{t(locale, 'home.hostEyebrow')}</p>
+            <h2 class="cc-section-h2">
+              {t(locale, 'home.hostTitlePrefix')}{' '}
+              <span class="cc-accent-italic">{t(locale, 'home.hostTitleAccent')}</span>
+            </h2>
+          </div>
+
+          <article class="cc-surface-card cc-host-split">
+            <div class="cc-host-visual">
+              {primaryHost.avatarUrl ? (
+                <img
+                  src={primaryHost.avatarUrl}
+                  alt={primaryHost.name}
+                  width="320"
+                  height="320"
+                  loading="lazy"
+                  class="cc-host-photo"
+                />
+              ) : (
+                <div class="cc-host-monogram-frame" aria-hidden="true">
+                  <span class="cc-host-monogram-text">{primaryHost.initials}</span>
+                </div>
+              )}
+            </div>
+
+            <div class="cc-host-content">
+              <p class="cc-eyebrow">{primaryHost.role[locale]}</p>
+              <h3 class="mt-2.5 text-2xl font-semibold">{primaryHost.name}</h3>
+              <p class="mt-3 text-[var(--cc-text-secondary)]">{primaryHost.bio[locale]}</p>
+
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                {primaryHost.socials.map((social) => (
+                  <a
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="cc-btn-secondary min-h-0 px-4 py-2 text-xs"
+                  >
+                    {social.label} ↗
+                  </a>
+                ))}
+                <a href={getPagePath(locale, 'about')} class="cc-inline-link ml-1">
+                  {t(locale, 'home.aboutCta')} →
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    )
+  }
+
+  {/* 6. Target Audience Pill Cloud */}
+  <section class="cc-section cc-section-soft">
+    <div class="cc-container text-center">
+      <div class="cc-section-head">
+        <p class="cc-eyebrow">{t(locale, 'home.audienceEyebrow')}</p>
+        <h2 class="cc-section-h2">
+          {t(locale, 'home.audienceTitlePrefix')}{' '}
+          <span class="cc-accent-italic">{t(locale, 'home.audienceTitleAccent')}</span>
+        </h2>
+        <p class="cc-section-lead">{t(locale, 'home.audienceSubtitle')}</p>
       </div>
-      <div class="flex flex-wrap gap-3">
-        <a href={getPagePath(locale, 'episodes')} class="cc-btn-primary">
-          {t(locale, 'home.viewAllEpisodes')}
+
+      <ul class="cc-audience-cloud" aria-label={t(locale, 'home.audienceEyebrow')}>
+        {
+          SITE.audiencePills[locale].map((pill) => (
+            <li class="cc-audience-pill">
+              <span class="cc-audience-dot" aria-hidden="true" />
+              <span>{pill}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {/* 7. FAQ Accordion (Native <details name="cc-faq">) */}
+  <section class="cc-section" data-faq-section>
+    <div class="cc-container-narrow">
+      <div class="cc-section-head">
+        <p class="cc-eyebrow">{t(locale, 'home.faqEyebrow')}</p>
+        <h2 class="cc-section-h2">
+          {t(locale, 'home.faqTitlePrefix')}{' '}
+          <span class="cc-accent-italic">{t(locale, 'home.faqTitleAccent')}</span>
+        </h2>
+      </div>
+
+      <div class="space-y-3">
+        {
+          SITE.faqItems.map((item, idx) => (
+            <details name="cc-faq" class="cc-faq-item" open={idx === 0} data-faq-item={item.id}>
+              <summary class="cc-faq-summary">
+                <span>{item.question[locale]}</span>
+                <span class="cc-faq-icon" aria-hidden="true">
+                  +
+                </span>
+              </summary>
+              <div class="cc-faq-body">{item.answer[locale]}</div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* 8. Atmospheric Final CTA Banner */}
+  <section class="cc-hero-shell cc-final-cta">
+    <div class="cc-container-narrow text-center">
+      <h2 class="cc-section-h2">
+        {t(locale, 'home.finalCtaTitlePrefix')}{' '}
+        <span class="cc-accent-italic">{t(locale, 'home.finalCtaTitleAccent')}</span>
+      </h2>
+      <p class="cc-section-lead mt-4">{t(locale, 'home.finalCtaBody')}</p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href={episodesPath} class="cc-btn-primary">
+          <span aria-hidden="true">▶</span>
+          <span>{t(locale, 'home.finalCtaButton')}</span>
         </a>
         <a href={getPagePath(locale, 'about')} class="cc-btn-secondary">
           {t(locale, 'home.aboutCta')}
@@ -182,156 +525,533 @@ const latestSnapshot: ActiveEpisodeSnapshot | null =
 </BaseLayout>
 
 <style>
-  .cc-hero {
-    background: linear-gradient(180deg, var(--cc-bg-hero-start) 0%, var(--cc-bg-hero-end) 100%);
-    border-bottom: 1px solid var(--cc-border-subtle);
-    padding-block: 3rem 3.75rem;
+  .cc-home-hero {
+    padding-block: 4.5rem 3.5rem;
   }
 
-  .cc-hero-grid {
-    display: grid;
-    gap: 2.5rem;
-    align-items: center;
-  }
-
-  @media (min-width: 960px) {
-    .cc-hero-grid {
-      grid-template-columns: 1.35fr 0.85fr;
-      gap: 3.5rem;
+  @media (max-width: 600px) {
+    .cc-home-hero {
+      padding-block: 3rem 2.5rem;
     }
   }
 
-  .cc-eyebrow {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--cc-accent-text);
+  .cc-home-hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
-  .cc-hero-title {
-    margin: 0.5rem 0 0;
-    font-size: clamp(2.25rem, 4.5vw, 3.5rem);
-    font-weight: 900;
+  .cc-home-h1 {
+    margin: 1rem 0 0;
+    max-width: 51.25rem;
+    font-size: clamp(2.25rem, 5.5vw, 4rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
 
-  .cc-hero-tagline {
-    margin: 0.75rem 0 0;
-    max-width: 38rem;
-    font-size: 1.125rem;
-    color: var(--cc-text-secondary);
+  .cc-home-lead {
+    margin: 1.15rem 0 0;
+    max-width: 37rem;
+    font-size: 1.0625rem;
+    color: var(--cc-text-muted);
+    line-height: 1.65;
   }
 
-  .cc-featured-box {
-    margin-top: 1.75rem;
-    padding: 1.5rem;
+  .cc-hero-cta-row {
+    margin-top: 1.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.85rem;
   }
 
-  .cc-featured-meta {
+  /* Widescreen Featured Studio Card */
+  .cc-hero-media-card {
+    position: relative;
+    margin-top: 3rem;
+    width: 100%;
+    max-width: 56rem;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--cc-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--cc-border-subtle);
+    box-shadow: var(--cc-shadow-md);
+    background: #0c0c0c;
+  }
+
+  .cc-hero-media-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cc-hero-media-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(5, 5, 5, 0.1) 0%,
+      rgba(5, 5, 5, 0.25) 48%,
+      rgba(5, 5, 5, 0.9) 100%
+    );
+    pointer-events: none;
+  }
+
+  .cc-hero-center-play {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: var(--cc-radius-pill);
+    border: 0;
+    background: #ffffff;
+    color: #111111;
+    cursor: pointer;
+    box-shadow:
+      0 0 0 12px rgba(255, 255, 255, 0.14),
+      0 0 0 26px rgba(242, 135, 46, 0.14),
+      0 18px 40px rgba(0, 0, 0, 0.45);
+    transition: transform 250ms var(--cc-ease);
+  }
+
+  .cc-hero-center-play:hover {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .cc-hero-center-play .cc-pause-glyph {
+    display: none;
+  }
+
+  .cc-hero-center-play[data-playing='true'] .cc-play-glyph {
+    display: none;
+  }
+
+  .cc-hero-center-play[data-playing='true'] .cc-pause-glyph {
+    display: inline-flex;
+  }
+
+  .cc-hero-media-overlay {
+    position: absolute;
+    inset-x: 0;
+    bottom: 0;
+    padding: 1.25rem 1.5rem;
+    text-align: left;
+    color: #f5f5f5;
+  }
+
+  .cc-hero-overlay-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--cc-text-muted);
+    gap: 0.65rem;
+    font-size: 0.78125rem;
+    color: #d4d4d4;
   }
 
-  .cc-live-pill {
-    padding: 0.2rem 0.65rem;
+  .cc-hero-new-pill {
+    padding: 0.2rem 0.6rem;
     border-radius: var(--cc-radius-pill);
-    background: var(--cc-accent-wave-soft);
-    color: var(--cc-accent-wave);
-    font-weight: 800;
+    background: rgba(242, 135, 46, 0.2);
+    border: 1px solid rgba(242, 135, 46, 0.4);
+    color: #ffb15c;
+    font-weight: 500;
   }
 
-  .cc-meta-item {
-    font-weight: 600;
+  .cc-hero-overlay-row {
+    margin-top: 0.45rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
   }
 
-  .cc-featured-title {
-    margin: 0.75rem 0 0;
-    font-size: 1.35rem;
-    font-weight: 800;
-  }
-
-  .cc-featured-title a {
+  .cc-hero-overlay-title {
+    font-size: clamp(0.95rem, 2vw, 1.1875rem);
+    font-weight: 500;
+    color: #ffffff;
     text-decoration: none;
   }
 
-  .cc-featured-title a:hover {
-    color: var(--cc-accent-primary);
+  .cc-hero-overlay-title:hover {
+    color: #ffb15c;
   }
 
-  .cc-featured-summary {
-    margin: 0.5rem 0 0;
-    color: var(--cc-text-secondary);
-    font-size: 0.975rem;
+  .cc-hero-overlay-duration {
+    font-size: 0.8125rem;
+    color: #d4d4d4;
+    flex-shrink: 0;
   }
 
-  .cc-featured-actions {
+  @media (max-width: 600px) {
+    .cc-hero-media-card {
+      aspect-ratio: 4 / 3;
+    }
+
+    .cc-hero-center-play {
+      width: 3.5rem;
+      height: 3.5rem;
+      top: 38%;
+    }
+
+    .cc-hero-media-overlay {
+      padding: 0.9rem 1rem;
+    }
+  }
+
+  /* Platforms Band */
+  .cc-platforms-band {
+    padding-block: 2.25rem;
+    border-bottom: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-canvas);
+  }
+
+  /* Section Headings */
+  .cc-section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 2.75rem;
+  }
+
+  .cc-section-h2 {
+    margin: 0.75rem 0 0;
+    max-width: 44rem;
+    font-size: clamp(1.75rem, 3.8vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .cc-section-lead {
+    margin: 0.85rem auto 0;
+    max-width: 38rem;
+    font-size: 1rem;
+    color: var(--cc-text-muted);
+  }
+
+  /* Topics Bento Grid */
+  .cc-bento-grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .cc-bento-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .cc-bento-card {
+      grid-column: span 2;
+    }
+
+    .cc-bento-card.is-wide {
+      grid-column: span 3;
+    }
+  }
+
+  .cc-bento-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.5rem;
+    border-radius: var(--cc-radius-lg);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    transition: border-color 200ms var(--cc-ease);
+  }
+
+  .cc-bento-card:hover {
+    border-color: var(--cc-border-strong);
+  }
+
+  .cc-bento-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .cc-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--cc-radius-sm);
+    background: var(--cc-accent-soft);
+    border: 1px solid var(--cc-accent-border);
+    color: var(--cc-accent-text);
+  }
+
+  .cc-bento-tag-link {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--cc-accent-text);
+    text-decoration: none;
+  }
+
+  .cc-bento-tag-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cc-bento-title {
+    margin: 1.15rem 0 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .cc-bento-desc {
+    margin: 0.55rem 0 0;
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
+    line-height: 1.6;
+  }
+
+  .cc-bento-inset {
     margin-top: 1.25rem;
+    min-width: 0;
+    overflow: hidden;
+    padding: 1rem;
+    border-radius: var(--cc-radius-md);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface-subtle);
+  }
+
+  .cc-waveform-panel {
+    height: 6.25rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .cc-waveform-bars {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+
+  .cc-waveform-bars span {
+    flex: 1;
+    border-radius: var(--cc-radius-pill);
+    background: var(--cc-grad-accent);
+    opacity: 0.88;
+  }
+
+  .cc-mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.75rem;
+  }
+
+  .cc-mini-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem;
+    border-radius: var(--cc-radius-sm);
+    text-decoration: none;
+  }
+
+  .cc-mini-row:hover {
+    background: var(--cc-bg-surface);
+  }
+
+  .cc-mini-row + .cc-mini-row {
+    border-top: 1px solid var(--cc-border-subtle);
+    padding-top: 0.65rem;
+  }
+
+  .cc-mini-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .cc-mini-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--cc-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cc-mini-meta {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: var(--cc-accent-text);
+  }
+
+  /* Latest Episodes + Sticky Spotlight Split */
+  .cc-episodes-split {
+    display: grid;
+    gap: 1.75rem;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .cc-episodes-split {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 2rem;
+    }
+
+    .cc-spotlight-aside {
+      position: sticky;
+      top: 6.25rem;
+    }
+  }
+
+  .cc-episodes-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.875rem;
+  }
+
+  .cc-spotlight-aside {
+    min-width: 0;
+  }
+
+  .cc-inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--cc-accent-text);
+    text-decoration: none;
+  }
+
+  .cc-inline-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cc-check-list {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    font-size: 0.875rem;
+    color: var(--cc-text-secondary);
+  }
+
+  .cc-check-list li {
+    position: relative;
+    padding-left: 1.4rem;
+  }
+
+  .cc-check-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--cc-accent-text);
+    font-weight: 600;
+  }
+
+  /* Host Split Card */
+  .cc-host-split {
+    display: grid;
+    gap: 1.75rem;
+    padding: 1.75rem;
+    align-items: center;
+  }
+
+  @media (min-width: 768px) {
+    .cc-host-split {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      gap: 2.5rem;
+      padding: 2.25rem;
+    }
+  }
+
+  .cc-host-visual {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--cc-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-focal);
+  }
+
+  .cc-host-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cc-host-monogram-frame {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cc-bg-focal);
+  }
+
+  .cc-host-monogram-text {
+    font-size: 3.5rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    color: var(--cc-accent-text);
+  }
+
+  /* Audience Pill Cloud */
+  .cc-audience-cloud {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  .cc-hero-artwork-wrap {
-    display: flex;
     justify-content: center;
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 48rem;
   }
 
-  .cc-artwork-frame {
-    position: relative;
-    width: min(100%, 24rem);
-    border-radius: 1.5rem;
-    padding: 0.75rem;
-    background: var(--cc-bg-surface);
-    border: 1px solid var(--cc-border-subtle);
-    box-shadow: var(--cc-shadow-md);
-  }
-
-  .cc-hero-artwork {
-    width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 1.1rem;
-  }
-
-  .cc-wave-bars {
-    position: absolute;
-    left: 1.5rem;
-    bottom: 1.5rem;
-    display: flex;
-    align-items: flex-end;
-    gap: 0.25rem;
-    padding: 0.5rem 0.75rem;
+  .cc-audience-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.625rem 1.15rem;
     border-radius: var(--cc-radius-pill);
-    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    color: var(--cc-text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
   }
 
-  .cc-wave-bars span {
-    width: 0.25rem;
-    border-radius: 9999px;
-    background: #fb7185;
+  .cc-audience-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: var(--cc-radius-pill);
+    background: var(--cc-accent-glow);
+    flex-shrink: 0;
   }
 
-  .cc-wave-bars span:nth-child(1) {
-    height: 0.65rem;
-  }
-  .cc-wave-bars span:nth-child(2) {
-    height: 1.2rem;
-    background: #ffffff;
-  }
-  .cc-wave-bars span:nth-child(3) {
-    height: 1.55rem;
-  }
-  .cc-wave-bars span:nth-child(4) {
-    height: 0.95rem;
-    background: #38bdf8;
-  }
-  .cc-wave-bars span:nth-child(5) {
-    height: 0.6rem;
-    background: #ffffff;
+  /* Final CTA */
+  .cc-final-cta {
+    padding-block: 5rem;
+    border-top: 1px solid var(--cc-border-subtle);
+    border-bottom: 0;
   }
 </style>
