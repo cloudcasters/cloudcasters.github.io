@@ -1,0 +1,120 @@
+---
+import { SITE, type SubscribePlatformId } from '../data/site';
+import type { Locale } from '../i18n/config';
+import { t } from '../i18n/utils';
+
+interface Props {
+  locale: Locale;
+  placement: 'hero' | 'header' | 'episode' | 'footer';
+  platformOverrides?: Partial<Record<SubscribePlatformId, string>>;
+  compact?: boolean;
+}
+
+const { locale, placement, platformOverrides, compact = false } = Astro.props;
+
+const platforms = SITE.platforms.map((platform) => ({
+  ...platform,
+  href: platformOverrides?.[platform.id] ?? platform.url,
+}));
+---
+
+<div
+  class:list={['cc-subscribe-bar', { 'is-compact': compact }]}
+  data-subscribe-bar
+  data-placement={placement}
+>
+  <p class="cc-subscribe-heading">{t(locale, 'subscribe.heading')}</p>
+  <ul class="cc-subscribe-list">
+    {
+      platforms.map((platform) => (
+        <li>
+          <a
+            href={platform.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cc-subscribe-pill"
+            data-track-subscribe={platform.id}
+            data-track-placement={placement}
+          >
+            <span class="cc-subscribe-dot" data-platform={platform.id} aria-hidden="true" />
+            <span>{t(locale, platform.labelKey)}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .cc-subscribe-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .cc-subscribe-heading {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-subscribe-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cc-subscribe-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    color: var(--cc-text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--cc-shadow-sm);
+  }
+
+  .cc-subscribe-pill:hover {
+    border-color: var(--cc-accent-primary);
+    color: var(--cc-accent-primary);
+    transform: translateY(-1px);
+  }
+
+  .cc-subscribe-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 9999px;
+    background: var(--cc-accent-primary);
+  }
+
+  .cc-subscribe-dot[data-platform='spotify'] {
+    background: #16a34a;
+  }
+
+  .cc-subscribe-dot[data-platform='apple'] {
+    background: #9333ea;
+  }
+
+  .cc-subscribe-dot[data-platform='youtube'] {
+    background: #dc2626;
+  }
+
+  .cc-subscribe-dot[data-platform='pocket_casts'] {
+    background: #e11d48;
+  }
+
+  .cc-subscribe-dot[data-platform='rss'] {
+    background: #ea580c;
+  }
+</style>
