@@ -85,7 +85,21 @@ const platformOverrides = data.platformLinks
   : undefined;
 ---
 
-<BaseLayout title={data.title} description={data.summary} locale={locale}>
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  locale={locale}
+  ogImage={data.coverImage}
+  episodeSeo={{
+    title: data.title,
+    description: data.summary,
+    episodeNumber: data.episodeNumber,
+    pubDate: data.pubDate,
+    durationSeconds: data.durationSeconds,
+    coverImage: data.coverImage,
+    audioUrl: data.audioUrl,
+  }}
+>
   <article>
     <header class="cc-detail-header">
       <div class="cc-container">

@@ -1,0 +1,68 @@
+---
+import { SITE } from '../data/site';
+import { LOCALE_BCP47, LOCALE_OG, type Locale } from '../i18n/config';
+import {
+  buildPodcastEpisodeJsonLd,
+  buildPodcastSeriesJsonLd,
+  resolveAbsoluteUrl,
+  type EpisodeSeoInput,
+} from '../lib/seo';
+
+export interface AlternateLocaleLink {
+  locale: Locale;
+  url: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  canonicalPath: string;
+  ogImage?: string;
+  alternates?: AlternateLocaleLink[];
+  episodeSeo?: Omit<EpisodeSeoInput, 'locale' | 'episodeUrl'>;
+}
+
+const {
+  title,
+  description,
+  locale,
+  canonicalPath,
+  ogImage = SITE.defaultCoverImage,
+  alternates = [],
+  episodeSeo,
+} = Astro.props;
+
+const canonicalUrl = resolveAbsoluteUrl(canonicalPath);
+const absoluteOgImage = resolveAbsoluteUrl(ogImage);
+const jsonLd = episodeSeo
+  ? buildPodcastEpisodeJsonLd({
+      ...episodeSeo,
+      locale,
+      episodeUrl: canonicalUrl,
+    })
+  : buildPodcastSeriesJsonLd(locale);
+---
+
+<link rel="canonical" href={canonicalUrl} />
+<link rel="alternate" type="application/rss+xml" title={SITE.name} href={SITE.rssFeedUrl} />
+{
+  alternates.map((alt) => (
+    <link rel="alternate" hreflang={LOCALE_BCP47[alt.locale]} href={resolveAbsoluteUrl(alt.url)} />
+  ))
+}
+
+<meta property="og:type" content={episodeSeo ? 'article' : 'website'} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={absoluteOgImage} />
+<meta property="og:locale" content={LOCALE_OG[locale]} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={absoluteOgImage} />
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
