@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" fill="none">
+  <defs>
+    <linearGradient id="cc-bg" x1="0" y1="0" x2="800" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#312E81" />
+      <stop offset="55%" stop-color="#4338CA" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <radialGradient id="cc-glow" cx="50%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#FB7185" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" rx="64" fill="url(#cc-bg)" />
+  <rect width="800" height="800" rx="64" fill="url(#cc-glow)" />
+  <path
+    d="M235 470h330a105 105 0 0 0 16-208.7A154 154 0 0 0 284 226a98 98 0 0 0-49 244Z"
+    fill="#FFFFFF"
+    fill-opacity="0.14"
+    stroke="#FFFFFF"
+    stroke-opacity="0.72"
+    stroke-width="14"
+    stroke-linejoin="round"
+  />
+  <rect x="292" y="346" width="28" height="72" rx="14" fill="#FFFFFF" />
+  <rect x="344" y="302" width="28" height="116" rx="14" fill="#FB7185" />
+  <rect x="396" y="268" width="28" height="150" rx="14" fill="#FFFFFF" />
+  <rect x="448" y="314" width="28" height="104" rx="14" fill="#38BDF8" />
+  <rect x="500" y="352" width="28" height="66" rx="14" fill="#FFFFFF" />
+  <text
+    x="400"
+    y="618"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="68"
+    font-weight="800"
+    letter-spacing="-1.5"
+  >
+    CLOUD CASTERS
+  </text>
+  <text
+    x="400"
+    y="672"
+    text-anchor="middle"
+    fill="#E0E7FF"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="26"
+    font-weight="600"
+    letter-spacing="4"
+  >
+    PODCAST DE ENGENHARIA CLOUD
+  </text>
+</svg>
