@@ -1,0 +1,56 @@
+name: Sync Podcast Episodes (RSS -> PR)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 12 * * 1'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    name: Scaffold New Episodes from RSS
+    runs-on: ubuntu-latest
+    if: ${{ vars.PODCAST_RSS_URL != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Import new episodes (non-destructive)
+        env:
+          PODCAST_RSS_URL: ${{ vars.PODCAST_RSS_URL }}
+          YOUTUBE_RSS_URL: ${{ vars.YOUTUBE_RSS_URL }}
+        run: npm run import:episodes
+
+      - name: Open Pull Request if new episodes were scaffolded
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain src/content/episodes/pt-br/)" ]; then
+            echo "No new episodes found."
+            exit 0
+          fi
+
+          BRANCH="chore/sync-episodes-$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add src/content/episodes/pt-br/
+          git commit -m "content: scaffold new podcast episodes from RSS"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "content: novos episódios importados do feed RSS" \
+            --body "Episódios recém-publicados no feed RSS foram gerados automaticamente em \`src/content/episodes/pt-br/\`. Revise as notas do episódio e recursos antes de fazer merge." \
+            --base main \
+            --head "$BRANCH"
