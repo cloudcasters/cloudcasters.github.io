@@ -180,5 +180,69 @@ describe('MediaToggle (src/components/MediaToggle.tsx)', () => {
       const link = fallback?.querySelector('a');
       expect(link?.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     });
+
+    it('scopes inline player controls to episode.slug without leaking another active episode or colliding with dock selectors', async () => {
+      const otherEpisode: ActiveEpisodeSnapshot = {
+        slug: 'ep-002-other',
+        episodeNumber: 2,
+        title: 'Outro Episódio',
+        audioUrl: 'https://cdn.example.com/ep-002.mp3',
+        coverImage: '/images/podcast-cover.png',
+        episodePath: '/episodios/ep-002-other/',
+      };
+
+      // Episode #2 is currently active at 120s
+      playerStore.playEpisode(otherEpisode, 'hero');
+      playerStore.updateTime(120, 600, 10_000);
+
+      render(
+        <MediaToggle
+          locale="pt-br"
+          episode={sampleEpisode}
+          youtubeId="dQw4w9WgXcQ"
+          duration="38:45"
+        />,
+        container,
+      );
+
+      // Must NOT duplicate PersistentPlayer strict-mode selectors
+      expect(container.querySelector('[data-player-speed]')).toBeNull();
+      expect(container.querySelector('[data-player-play-toggle]')).toBeNull();
+
+      // Elapsed readout must show 00:00 for sampleEpisode (NOT 02:00 from otherEpisode)
+      const elapsed = container.querySelector('[data-inline-player-elapsed]');
+      expect(elapsed?.textContent?.trim()).toBe('00:00');
+
+      // Scrubbing the inline slider activates sampleEpisode at 90s instead of seeking otherEpisode
+      const seekInput = container.querySelector<HTMLInputElement>('[data-inline-player-seek]')!;
+      expect(seekInput).not.toBeNull();
+      seekInput.value = '90';
+      seekInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushTicks();
+
+      expect(playerStore.getSnapshot().activeEpisode?.slug).toBe(sampleEpisode.slug);
+      expect(playerStore.getSnapshot().currentTimeSec).toBe(90);
+
+      // Speed cycle and +15s skip operate on active sampleEpisode
+      container.querySelector<HTMLButtonElement>('[data-inline-player-speed]')!.click();
+      expect(playerStore.getSnapshot().playbackRate).toBe(1.25);
+
+      container.querySelector<HTMLButtonElement>('[data-inline-player-skip-forward]')!.click();
+      expect(playerStore.getSnapshot().currentTimeSec).toBe(105);
+    });
+
+    it('renders [data-audio-only-card] with [data-detail-audio-play] and no [data-media-toggle] when youtubeId is omitted', () => {
+      render(<MediaToggle locale="pt-br" episode={sampleEpisode} duration="46:20" />, container);
+
+      expect(container.querySelector('[data-media-toggle]')).toBeNull();
+      expect(container.querySelector('[data-audio-only-card]')).not.toBeNull();
+      const detailPlay = container.querySelector<HTMLButtonElement>('[data-detail-audio-play]')!;
+      expect(detailPlay).not.toBeNull();
+      expect(container.querySelector('[data-inline-player-seek]')).not.toBeNull();
+
+      detailPlay.click();
+      expect(playerStore.getSnapshot().activeEpisode?.slug).toBe(sampleEpisode.slug);
+      expect(playerStore.getSnapshot().isPlaying).toBe(true);
+    });
   });
 });

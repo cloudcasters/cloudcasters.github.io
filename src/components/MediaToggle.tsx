@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { parseDurationToSeconds } from '../lib/duration';
 import type { Locale } from '../i18n/config';
-import { t } from '../i18n/utils';
+import { formatDurationFromSeconds, t } from '../i18n/utils';
 import { playerStore, type PlayerSnapshot, type ProgressMilestone } from '../lib/playerStore';
 import type { ActiveEpisodeSnapshot } from '../lib/storage';
 
@@ -39,7 +40,7 @@ declare global {
 export interface MediaToggleProps {
   locale: Locale;
   episode: ActiveEpisodeSnapshot;
-  youtubeId: string;
+  youtubeId?: string;
   duration: string;
   youtubeApiLoader?: () => Promise<YouTubeNamespace>;
 }
@@ -147,6 +148,7 @@ export default function MediaToggle({
   duration,
   youtubeApiLoader = loadYoutubeIframeApi,
 }: MediaToggleProps) {
+  const hasVideo = Boolean(youtubeId);
   const [mode, setMode] = useState<MediaMode>('audio');
   const [videoFailed, setVideoFailed] = useState(false);
   const [playerSnap, setPlayerSnap] = useState<PlayerSnapshot>(() => playerStore.getSnapshot());
@@ -158,8 +160,18 @@ export default function MediaToggle({
   const watchStartedRef = useRef(false);
   const emittedMilestonesRef = useRef<Set<ProgressMilestone>>(new Set());
 
-  const isPlayingThisEpisode =
-    playerSnap.activeEpisode?.slug === episode.slug && playerSnap.isPlaying;
+  // Strictly scope inline player state to THIS episode so another active episode never leaks in
+  const isThisEpisodeActive = playerSnap.activeEpisode?.slug === episode.slug;
+  const isPlayingThisEpisode = isThisEpisodeActive && playerSnap.isPlaying;
+  const fallbackDurationSec = parseDurationToSeconds(duration);
+  const displayDurationSec =
+    isThisEpisodeActive && playerSnap.durationSec > 0
+      ? playerSnap.durationSec
+      : fallbackDurationSec;
+  const savedResumeSec = playerStore.getResumeTime(episode.slug, fallbackDurationSec);
+  const displayCurrentSec = isThisEpisodeActive ? playerSnap.currentTimeSec : savedResumeSec;
+  const sliderMax = displayDurationSec > 0 ? displayDurationSec : 1;
+  const sliderValue = Math.min(Math.floor(displayCurrentSec), sliderMax);
 
   // Keep synced with playerStore and pause YouTube immediately if audio starts
   useEffect(() => {
@@ -178,9 +190,9 @@ export default function MediaToggle({
     };
   }, []);
 
-  // Lazy-mount YouTube IFrame API when Video mode is selected
+  // Lazy-mount YouTube IFrame API only when Video mode is selected
   useEffect(() => {
-    if (mode !== 'video') {
+    if (!youtubeId || mode !== 'video') {
       if (ytPlayerRef.current) {
         try {
           ytPlayerRef.current.destroy();
@@ -316,8 +328,162 @@ export default function MediaToggle({
     }
   };
 
+  const handleInlineSeek = (targetSeconds: number) => {
+    const current = playerStore.getSnapshot();
+    const isActive = current.activeEpisode?.slug === episode.slug;
+    const maxSec =
+      isActive && current.durationSec > 0 ? current.durationSec : fallbackDurationSec || 1;
+    const safeTarget = Math.max(0, Math.min(targetSeconds, maxSec));
+    if (isActive) {
+      playerStore.seekTo(safeTarget);
+    } else {
+      playerStore.playEpisodeAt(episode, safeTarget, 'detail');
+    }
+  };
+
+  const handleInlineSkip = (deltaSeconds: number) => {
+    const current = playerStore.getSnapshot();
+    const isActive = current.activeEpisode?.slug === episode.slug;
+    const maxSec =
+      isActive && current.durationSec > 0 ? current.durationSec : fallbackDurationSec || 1;
+    const baseSec = isActive
+      ? current.currentTimeSec
+      : playerStore.getResumeTime(episode.slug, fallbackDurationSec);
+    const nextTarget = Math.max(0, Math.min(baseSec + deltaSeconds, maxSec));
+    if (isActive) {
+      playerStore.skipBy(deltaSeconds);
+    } else {
+      playerStore.playEpisodeAt(episode, nextTarget, 'detail');
+    }
+  };
+
+  const renderInlineAudioPlayer = (isAudioOnly: boolean) => (
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex min-w-0 items-center gap-3.5">
+          <button
+            type="button"
+            data-media-audio-play={isAudioOnly ? undefined : true}
+            data-detail-audio-play={isAudioOnly ? true : undefined}
+            onClick={() => playerStore.toggleEpisode(episode, 'detail')}
+            aria-pressed={isPlayingThisEpisode}
+            aria-label={
+              isPlayingThisEpisode
+                ? t(locale, 'episodes.pauseEpisode')
+                : t(locale, 'episodes.playEpisode')
+            }
+            class="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--cc-accent-primary)] text-base font-semibold text-[var(--cc-text-on-accent)] shadow-[var(--cc-shadow-btn)] transition hover:bg-[var(--cc-accent-primary-hover)]"
+          >
+            <span aria-hidden="true">{isPlayingThisEpisode ? '❚❚' : '▶'}</span>
+          </button>
+
+          <div class="min-w-0">
+            <p class="m-0 text-xs font-medium text-[var(--cc-accent-text)]">
+              {t(locale, 'episode.numberLabel', { number: episode.episodeNumber })}
+            </p>
+            <p class="m-0 truncate text-sm font-medium text-[var(--cc-text-primary)] sm:text-base">
+              {episode.title}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-inline-player-skip-back
+            onClick={() => handleInlineSkip(-15)}
+            aria-label={`-15s · ${t(locale, 'player.skipBack')}`}
+            class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+          >
+            -15s
+          </button>
+          <button
+            type="button"
+            data-inline-player-skip-forward
+            onClick={() => handleInlineSkip(15)}
+            aria-label={`+15s · ${t(locale, 'player.skipForward')}`}
+            class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+          >
+            +15s
+          </button>
+        </div>
+      </div>
+
+      {/* Seek Scrubber */}
+      <div class="flex items-center gap-3 text-xs font-medium text-[var(--cc-text-muted)]">
+        <span data-inline-player-elapsed class="w-11 text-right tabular-nums">
+          {formatDurationFromSeconds(displayCurrentSec)}
+        </span>
+        <input
+          type="range"
+          data-inline-player-seek
+          min={0}
+          max={sliderMax}
+          step={1}
+          value={sliderValue}
+          aria-label={t(locale, 'player.seekLabel')}
+          onInput={(event) => {
+            const val = Number((event.currentTarget as HTMLInputElement).value);
+            handleInlineSeek(val);
+          }}
+          class="h-1.5 flex-1 cursor-pointer accent-[var(--cc-accent-primary)]"
+        />
+        <span data-inline-player-duration class="w-11 tabular-nums">
+          {displayDurationSec > 0 ? formatDurationFromSeconds(displayDurationSec) : duration}
+        </span>
+      </div>
+
+      {/* Volume & Speed Utility Row */}
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cc-border-subtle)] pt-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-inline-player-mute
+            onClick={() => playerStore.toggleMute()}
+            aria-label={playerSnap.muted ? t(locale, 'player.unmute') : t(locale, 'player.mute')}
+            class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2.5 py-1 text-xs text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+          >
+            {playerSnap.muted || playerSnap.volume === 0 ? '🔇' : '🔊'}
+          </button>
+          <input
+            type="range"
+            data-inline-player-volume
+            min={0}
+            max={1}
+            step={0.05}
+            value={playerSnap.muted ? 0 : playerSnap.volume}
+            aria-label={t(locale, 'player.volumeLabel')}
+            onInput={(event) => {
+              const val = Number((event.currentTarget as HTMLInputElement).value);
+              playerStore.setVolume(val);
+            }}
+            class="w-24 cursor-pointer accent-[var(--cc-accent-primary)]"
+          />
+        </div>
+
+        <button
+          type="button"
+          data-inline-player-speed
+          onClick={() => playerStore.cyclePlaybackRate()}
+          aria-label={`${t(locale, 'player.speedLabel')}: ${playerSnap.playbackRate}x`}
+          class="min-w-[3.25rem] cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-3 py-1 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+        >
+          {playerSnap.playbackRate}x
+        </button>
+      </div>
+    </div>
+  );
+
+  if (!hasVideo) {
+    return (
+      <div class="cc-focal-card p-5 sm:p-6" data-audio-only-card>
+        {renderInlineAudioPlayer(true)}
+      </div>
+    );
+  }
+
   return (
-    <div class="cc-surface-card p-5 sm:p-6" data-media-toggle>
+    <div class="cc-focal-card p-5 sm:p-6" data-media-toggle>
       <div
         role="tablist"
         aria-label={t(locale, 'episode.modeGroupLabel')}
@@ -334,7 +500,7 @@ export default function MediaToggle({
           tabIndex={mode === 'audio' ? 0 : -1}
           onClick={() => switchMode('audio')}
           onKeyDown={handleTabKeyDown}
-          class={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition ${
+          class={`cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition ${
             mode === 'audio'
               ? 'bg-[var(--cc-accent-primary)] text-[var(--cc-text-on-accent)] shadow-sm'
               : 'text-[var(--cc-text-secondary)] hover:text-[var(--cc-text-primary)]'
@@ -353,7 +519,7 @@ export default function MediaToggle({
           tabIndex={mode === 'video' ? 0 : -1}
           onClick={() => switchMode('video')}
           onKeyDown={handleTabKeyDown}
-          class={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition ${
+          class={`cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition ${
             mode === 'video'
               ? 'bg-[var(--cc-accent-primary)] text-[var(--cc-text-on-accent)] shadow-sm'
               : 'text-[var(--cc-text-secondary)] hover:text-[var(--cc-text-primary)]'
@@ -364,35 +530,12 @@ export default function MediaToggle({
       </div>
 
       {mode === 'audio' && (
-        <div
-          id="cc-panel-audio"
-          role="tabpanel"
-          aria-labelledby="cc-tab-audio"
-          class="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[var(--cc-bg-surface-subtle)] p-4 sm:p-5"
-        >
-          <div class="flex items-center gap-4">
-            <button
-              type="button"
-              data-media-audio-play
-              onClick={() => playerStore.toggleEpisode(episode, 'detail')}
-              aria-pressed={isPlayingThisEpisode}
-              class="cc-btn-primary"
-            >
-              <span aria-hidden="true">{isPlayingThisEpisode ? '❚❚' : '▶'}</span>
-              <span>
-                {isPlayingThisEpisode
-                  ? t(locale, 'episodes.pauseEpisode')
-                  : t(locale, 'episodes.playEpisode')}
-              </span>
-            </button>
-            <span class="text-sm font-medium text-[var(--cc-text-secondary)] tabular-nums">
-              {duration}
-            </span>
-          </div>
+        <div id="cc-panel-audio" role="tabpanel" aria-labelledby="cc-tab-audio" class="mt-5">
+          {renderInlineAudioPlayer(false)}
         </div>
       )}
 
-      {mode === 'video' && (
+      {mode === 'video' && youtubeId && (
         <div id="cc-panel-video" role="tabpanel" aria-labelledby="cc-tab-video" class="mt-5">
           {videoFailed ? (
             <div

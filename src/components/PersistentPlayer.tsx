@@ -19,6 +19,26 @@ declare global {
   }
 }
 
+function isValidEpisodeSnapshot(value: unknown): value is ActiveEpisodeSnapshot {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.slug === 'string' &&
+    candidate.slug.trim().length > 0 &&
+    typeof candidate.title === 'string' &&
+    candidate.title.trim().length > 0 &&
+    typeof candidate.audioUrl === 'string' &&
+    candidate.audioUrl.trim().length > 0 &&
+    typeof candidate.episodeNumber === 'number' &&
+    Number.isInteger(candidate.episodeNumber) &&
+    candidate.episodeNumber >= 0 &&
+    typeof candidate.coverImage === 'string' &&
+    typeof candidate.episodePath === 'string'
+  );
+}
+
 function syncBodyPlayerFlag(isActive: boolean): void {
   if (typeof document !== 'undefined' && document.body) {
     document.body.dataset.playerActive = isActive ? 'true' : 'false';
@@ -77,9 +97,12 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
         return;
       }
       try {
-        const episode = JSON.parse(payload) as ActiveEpisodeSnapshot;
+        const parsed: unknown = JSON.parse(payload);
+        if (!isValidEpisodeSnapshot(parsed)) {
+          return;
+        }
         const surface = (button.dataset.playSurface as PlaySourceSurface | undefined) ?? 'card';
-        playerStore.toggleEpisode(episode, surface);
+        playerStore.toggleEpisode(parsed, surface);
       } catch {
         // Ignore malformed play button payloads
       }
@@ -128,7 +151,8 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
     }
 
     const retryTriggered = snapshot.retryRequestId !== lastRetryIdRef.current;
-    if (loadedUrlRef.current !== active.audioUrl || retryTriggered) {
+    const urlChanged = loadedUrlRef.current !== active.audioUrl;
+    if (urlChanged || retryTriggered) {
       lastRetryIdRef.current = snapshot.retryRequestId;
       loadedUrlRef.current = active.audioUrl;
       pendingResumeSlugRef.current = active.slug;
@@ -148,11 +172,19 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
 
     if (snapshot.seekRequestId !== lastSeekIdRef.current) {
       lastSeekIdRef.current = snapshot.seekRequestId;
-      if (Number.isFinite(snapshot.currentTimeSec)) {
+      if (!urlChanged && audio.readyState >= 1 && Number.isFinite(snapshot.currentTimeSec)) {
         try {
-          audio.currentTime = snapshot.currentTimeSec;
+          const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+          const target =
+            duration > 0
+              ? Math.min(snapshot.currentTimeSec, Math.max(0, duration - 0.5))
+              : snapshot.currentTimeSec;
+          audio.currentTime = target;
+          if (snapshot.pendingSeekSec !== null) {
+            playerStore.clearPendingSeek();
+          }
         } catch {
-          // Audio metadata not loaded yet; loadedmetadata handler will apply saved position
+          // Audio metadata not ready; loadedmetadata handler will apply pending seek
         }
       }
     }
@@ -180,23 +212,41 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
     snapshot.retryRequestId,
     snapshot.hasError,
     snapshot.currentTimeSec,
+    snapshot.pendingSeekSec,
   ]);
 
   const handleLoadedMetadata = () => {
     const audio = audioRef.current;
-    const active = playerStore.getSnapshot().activeEpisode;
+    const current = playerStore.getSnapshot();
+    const active = current.activeEpisode;
     if (!audio || !active) {
       return;
     }
 
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-    if (pendingResumeSlugRef.current === active.slug) {
+
+    if (current.pendingSeekSec !== null) {
+      pendingResumeSlugRef.current = null;
+      const target =
+        duration > 0
+          ? Math.min(current.pendingSeekSec, Math.max(0, duration - 0.5))
+          : current.pendingSeekSec;
+      if (target >= 0 && Math.abs(audio.currentTime - target) > 0.25) {
+        try {
+          audio.currentTime = target;
+        } catch {
+          // Ignore seek errors on unseekable streams
+        }
+      }
+      playerStore.clearPendingSeek();
+    } else if (pendingResumeSlugRef.current === active.slug) {
       pendingResumeSlugRef.current = null;
       const resumeAt = playerStore.getResumeTime(active.slug, duration);
       if (resumeAt > 0 && Math.abs(audio.currentTime - resumeAt) > 1) {
         audio.currentTime = resumeAt;
       }
     }
+
     playerStore.setLoading(false);
     playerStore.updateTime(audio.currentTime, duration);
   };
@@ -204,6 +254,10 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
   const handleTimeUpdate = () => {
     const audio = audioRef.current;
     if (!audio) {
+      return;
+    }
+    const current = playerStore.getSnapshot();
+    if (current.pendingSeekSec !== null && audio.readyState < 1) {
       return;
     }
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -243,7 +297,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
         <aside
           aria-label={t(locale, 'player.regionLabel')}
           data-player-minimized
-          class="fixed right-4 bottom-4 z-50 flex items-center gap-2.5 rounded-full border border-[var(--cc-border-strong)] bg-[var(--cc-bg-player)] p-2 pr-3 shadow-[var(--cc-shadow-md)] backdrop-blur-md"
+          class="fixed right-4 bottom-4 z-50 flex items-center gap-2.5 rounded-full border border-[var(--cc-accent-border)] bg-[var(--cc-bg-player)] p-2 pr-3 shadow-[var(--cc-shadow-md)] backdrop-blur-md"
         >
           <img
             src={active.coverImage}
@@ -277,25 +331,25 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
           role="region"
           aria-label={t(locale, 'player.regionLabel')}
           data-player-dock
-          class="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--cc-border-subtle)] bg-[var(--cc-bg-player)] shadow-[var(--cc-shadow-player)] backdrop-blur-md"
+          class="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--cc-accent-border)] bg-[var(--cc-bg-player)] shadow-[var(--cc-shadow-player)] backdrop-blur-md"
         >
           <div class="cc-container py-3">
             {snapshot.hasError && (
               <div
                 role="alert"
                 data-player-error
-                class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--cc-status-error-bg)] px-3 py-2 text-sm text-[var(--cc-status-error)]"
+                class="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--cc-status-error-bg)] px-3.5 py-2 text-sm text-[var(--cc-status-error)]"
               >
                 <span>{t(locale, 'player.errorMessage')}</span>
                 <div class="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => playerStore.retry()}
-                    class="cursor-pointer rounded-full bg-[var(--cc-status-error)] px-3 py-1 text-xs font-semibold text-white"
+                    class="cursor-pointer rounded-lg bg-[var(--cc-status-error-solid)] px-3 py-1 text-xs font-medium text-white"
                   >
                     {t(locale, 'player.retry')}
                   </button>
-                  <a href={active.episodePath} class="text-xs font-semibold underline">
+                  <a href={active.episodePath} class="text-xs font-medium underline">
                     {t(locale, 'player.openEpisode')}
                   </a>
                 </div>
@@ -310,15 +364,15 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   alt={active.title}
                   width={48}
                   height={48}
-                  class="h-12 w-12 shrink-0 rounded-lg object-cover shadow-sm"
+                  class="h-12 w-12 shrink-0 rounded-lg border border-[var(--cc-border-subtle)] object-cover"
                 />
                 <div class="min-w-0 flex-1">
-                  <p class="m-0 text-xs font-semibold text-[var(--cc-accent-primary)]">
+                  <p class="m-0 text-xs font-medium text-[var(--cc-accent-text)]">
                     {t(locale, 'episode.numberLabel', { number: active.episodeNumber })}
                   </p>
                   <a
                     href={active.episodePath}
-                    class="block truncate text-sm font-bold text-[var(--cc-text-primary)] no-underline hover:text-[var(--cc-accent-primary)]"
+                    class="block truncate text-sm font-medium text-[var(--cc-text-primary)] no-underline hover:text-[var(--cc-accent-text)]"
                   >
                     {active.title}
                   </a>
@@ -331,8 +385,8 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   <button
                     type="button"
                     onClick={() => playerStore.skipBy(-15)}
-                    aria-label={t(locale, 'player.skipBack')}
-                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+                    aria-label={`-15s · ${t(locale, 'player.skipBack')}`}
+                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
                   >
                     -15s
                   </button>
@@ -349,7 +403,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                           : t(locale, 'player.play')
                     }
                     aria-busy={snapshot.isLoading ? 'true' : undefined}
-                    class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--cc-accent-primary)] text-sm font-bold text-[var(--cc-text-on-accent)] shadow-sm hover:bg-[var(--cc-accent-primary-hover)]"
+                    class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--cc-accent-primary)] text-sm font-semibold text-[var(--cc-text-on-accent)] shadow-sm hover:bg-[var(--cc-accent-primary-hover)]"
                   >
                     {snapshot.isLoading ? '…' : snapshot.isPlaying ? '❚❚' : '▶'}
                   </button>
@@ -357,8 +411,8 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   <button
                     type="button"
                     onClick={() => playerStore.skipBy(15)}
-                    aria-label={t(locale, 'player.skipForward')}
-                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+                    aria-label={`+15s · ${t(locale, 'player.skipForward')}`}
+                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
                   >
                     +15s
                   </button>
@@ -394,7 +448,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   data-player-speed
                   onClick={() => playerStore.cyclePlaybackRate()}
                   aria-label={`${t(locale, 'player.speedLabel')}: ${snapshot.playbackRate}x`}
-                  class="min-w-[3.25rem] cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
+                  class="min-w-[3.25rem] cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--cc-text-primary)] hover:border-[var(--cc-border-strong)]"
                 >
                   {snapshot.playbackRate}x
                 </button>
@@ -406,7 +460,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                     aria-label={
                       snapshot.muted ? t(locale, 'player.unmute') : t(locale, 'player.mute')
                     }
-                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface-subtle)] px-2 py-1 text-xs text-[var(--cc-text-primary)]"
+                    class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2 py-1 text-xs text-[var(--cc-text-primary)]"
                   >
                     {snapshot.muted || snapshot.volume === 0 ? '🔇' : '🔊'}
                   </button>
@@ -429,7 +483,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   type="button"
                   onClick={() => playerStore.setMinimized(true)}
                   aria-label={t(locale, 'player.minimize')}
-                  class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] px-2 py-1 text-xs text-[var(--cc-text-secondary)] hover:bg-[var(--cc-bg-surface-subtle)]"
+                  class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2 py-1 text-xs text-[var(--cc-text-secondary)] hover:border-[var(--cc-border-strong)]"
                 >
                   ▼
                 </button>
@@ -437,7 +491,7 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
                   type="button"
                   onClick={() => playerStore.close()}
                   aria-label={t(locale, 'player.close')}
-                  class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] px-2 py-1 text-xs text-[var(--cc-text-secondary)] hover:bg-[var(--cc-bg-surface-subtle)]"
+                  class="cursor-pointer rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface)] px-2 py-1 text-xs text-[var(--cc-text-secondary)] hover:border-[var(--cc-border-strong)]"
                 >
                   ✕
                 </button>

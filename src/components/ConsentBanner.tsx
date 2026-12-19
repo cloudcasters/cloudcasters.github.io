@@ -132,13 +132,13 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
       role="region"
       aria-label={t(locale, 'consent.bannerLabel')}
       data-consent-banner
-      class={`fixed right-4 left-4 z-40 mx-auto max-w-xl rounded-2xl border border-[var(--cc-border-strong)] bg-[var(--cc-bg-surface-elevated)] p-4 shadow-[var(--cc-shadow-md)] sm:left-auto sm:p-5 ${bottomOffsetClass}`}
+      class={`fixed right-4 left-4 z-40 mx-auto max-w-xl rounded-[var(--cc-radius-lg)] border border-[var(--cc-border-strong)] bg-[var(--cc-bg-surface)] p-5 shadow-[var(--cc-shadow-md)] sm:left-auto ${bottomOffsetClass}`}
     >
       <p class="m-0 text-sm leading-relaxed text-[var(--cc-text-secondary)]">
         {t(locale, 'consent.message')}{' '}
         <a
           href={getPagePath(locale, 'privacy')}
-          class="font-semibold text-[var(--cc-accent-text)] underline underline-offset-2"
+          class="font-medium text-[var(--cc-accent-text)] underline underline-offset-2"
         >
           {t(locale, 'consent.learnMore')}
         </a>
@@ -157,7 +157,7 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
           type="button"
           data-banner-reject
           onClick={() => handleDecision('denied')}
-          class="cc-btn-secondary px-4 py-2 text-xs sm:text-sm"
+          class="cc-btn-secondary min-h-0 px-4 py-2 text-xs sm:text-sm"
         >
           {t(locale, 'consent.reject')}
         </button>
@@ -165,7 +165,7 @@ export default function ConsentBanner({ locale, mode = 'banner' }: ConsentBanner
           type="button"
           data-banner-accept
           onClick={() => handleDecision('granted')}
-          class="cc-btn-primary px-4 py-2 text-xs sm:text-sm"
+          class="cc-btn-primary min-h-0 px-4 py-2 text-xs sm:text-sm"
         >
           {t(locale, 'consent.accept')}
         </button>
