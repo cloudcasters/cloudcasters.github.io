@@ -9,28 +9,117 @@ interface Props {
 
 const { locale } = Astro.props;
 const year = new Date().getUTCFullYear();
+const primaryHost = SITE.hosts[0];
 ---
 
 <footer class="cc-footer">
-  <div class="cc-container cc-footer-inner">
+  <div class="cc-container cc-footer-grid">
     <div class="cc-footer-brand">
-      <a href={getPagePath(locale, 'home')} class="cc-footer-title">{SITE.name}</a>
+      <a href={getPagePath(locale, 'home')} class="cc-footer-logo">
+        <span class="cc-footer-mark" aria-hidden="true">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" x2="12" y1="19" y2="22"></line>
+          </svg>
+        </span>
+        <span class="cc-footer-title">{SITE.name}</span>
+      </a>
       <p class="cc-footer-tagline">{t(locale, 'footer.tagline')}</p>
+
+      {
+        primaryHost && primaryHost.socials.length > 0 && (
+          <div class="cc-footer-socials">
+            {primaryHost.socials.map((social) => (
+              <a
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cc-social-circle"
+                aria-label={social.label}
+              >
+                {social.label === 'GitHub' ? (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05a9.35 9.35 0 0 1 5 0c1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M23.5 6.2a3 3 0 0 0-2.1-2.12C19.55 3.6 12 3.6 12 3.6s-7.55 0-9.4.48A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.85.48 9.4.48 9.4.48s7.55 0 9.4-.48a3 3 0 0 0 2.1-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z" />
+                  </svg>
+                )}
+              </a>
+            ))}
+          </div>
+        )
+      }
     </div>
 
-    <div class="cc-footer-links">
-      <a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a>
-      <a href={getPagePath(locale, 'episodes')}>{t(locale, 'nav.episodes')}</a>
-      <a href={getPagePath(locale, 'about')}>{t(locale, 'nav.about')}</a>
-      <a href={getPagePath(locale, 'privacy')}>{t(locale, 'nav.privacy')}</a>
-      <button type="button" class="cc-cookie-manage-btn" data-open-consent>
-        {t(locale, 'consent.manageCookies')}
-      </button>
+    <div class="cc-footer-col">
+      <p class="cc-footer-heading">{t(locale, 'footer.colShow')}</p>
+      <ul class="cc-footer-list">
+        <li><a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a></li>
+        <li><a href={getPagePath(locale, 'episodes')}>{t(locale, 'nav.episodes')}</a></li>
+        <li><a href={getPagePath(locale, 'about')}>{t(locale, 'nav.about')}</a></li>
+      </ul>
+    </div>
+
+    <div class="cc-footer-col">
+      <p class="cc-footer-heading">{t(locale, 'footer.colListen')}</p>
+      <ul class="cc-footer-list">
+        {
+          SITE.platforms.map((platform) => (
+            <li>
+              <a href={platform.url} target="_blank" rel="noopener noreferrer">
+                {t(locale, platform.labelKey)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="cc-footer-col">
+      <p class="cc-footer-heading">{t(locale, 'footer.colLegal')}</p>
+      <ul class="cc-footer-list">
+        <li><a href={getPagePath(locale, 'privacy')}>{t(locale, 'nav.privacy')}</a></li>
+        <li>
+          <button type="button" class="cc-cookie-manage-btn" data-open-consent>
+            {t(locale, 'consent.manageCookies')}
+          </button>
+        </li>
+      </ul>
     </div>
   </div>
 
   <div class="cc-container cc-footer-bottom">
     <p>{t(locale, 'footer.rights', { year })}</p>
+    <div class="cc-footer-bottom-links">
+      <a href={getPagePath(locale, 'privacy')}>{t(locale, 'nav.privacy')}</a>
+      <a href={SITE.rssFeedUrl} target="_blank" rel="noopener noreferrer">
+        {t(locale, 'subscribe.rss')}
+      </a>
+    </div>
   </div>
 </footer>
 
@@ -38,56 +127,109 @@ const year = new Date().getUTCFullYear();
   .cc-footer {
     margin-top: auto;
     border-top: 1px solid var(--cc-border-subtle);
-    background: var(--cc-bg-surface);
-    padding-block: 2.5rem 2rem;
+    background: var(--cc-bg-canvas);
+    padding-block: 3.5rem 2rem;
   }
 
-  .cc-footer-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    justify-content: space-between;
+  .cc-footer-grid {
+    display: grid;
+    gap: 2.25rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid var(--cc-border-subtle);
   }
 
   @media (min-width: 768px) {
-    .cc-footer-inner {
-      flex-direction: row;
-      align-items: center;
+    .cc-footer-grid {
+      grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+      gap: 2.5rem;
     }
+  }
+
+  .cc-footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+    color: var(--cc-text-primary);
+  }
+
+  .cc-footer-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--cc-radius-pill);
+    background: var(--cc-contrast-bg);
+    color: var(--cc-contrast-text);
   }
 
   .cc-footer-title {
     font-family: var(--cc-font-display);
     font-size: 1.125rem;
-    font-weight: 800;
-    color: var(--cc-text-primary);
-    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
   .cc-footer-tagline {
-    margin: 0.35rem 0 0;
-    max-width: 30rem;
-    font-size: 0.9375rem;
-    color: var(--cc-text-secondary);
+    margin: 0.85rem 0 0;
+    max-width: 18rem;
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
+    line-height: 1.6;
   }
 
-  .cc-footer-links {
+  .cc-footer-socials {
+    margin-top: 1.15rem;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 1.25rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--cc-text-secondary);
+    gap: 0.55rem;
   }
 
-  .cc-footer-links a {
+  .cc-social-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    color: var(--cc-text-secondary);
     text-decoration: none;
   }
 
-  .cc-footer-links a:hover,
+  .cc-social-circle:hover {
+    border-color: var(--cc-accent-border);
+    color: var(--cc-accent-text);
+  }
+
+  .cc-footer-heading {
+    margin: 0 0 0.85rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--cc-text-primary);
+    letter-spacing: 0.01em;
+  }
+
+  .cc-footer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-footer-list a {
+    text-decoration: none;
+  }
+
+  .cc-footer-list a:hover,
   .cc-cookie-manage-btn:hover {
-    color: var(--cc-accent-primary);
+    color: var(--cc-accent-text);
   }
 
   .cc-cookie-manage-btn {
@@ -97,19 +239,37 @@ const year = new Date().getUTCFullYear();
     font: inherit;
     color: inherit;
     cursor: pointer;
+    text-align: left;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
   .cc-footer-bottom {
-    margin-top: 2rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--cc-border-subtle);
-    font-size: 0.875rem;
-    color: var(--cc-text-muted);
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-dim);
   }
 
   .cc-footer-bottom p {
     margin: 0;
+  }
+
+  .cc-footer-bottom-links {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .cc-footer-bottom-links a {
+    text-decoration: none;
+  }
+
+  .cc-footer-bottom-links a:hover {
+    color: var(--cc-accent-text);
   }
 </style>

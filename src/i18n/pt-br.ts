@@ -4,6 +4,7 @@ export const ptBr = {
   'nav.episodes': 'Episódios',
   'nav.about': 'Sobre',
   'nav.privacy': 'Privacidade',
+  'nav.subscribeCta': 'Assinar',
   'nav.skipToContent': 'Pular para o conteúdo principal',
   'nav.openMenu': 'Abrir menu de navegação',
   'nav.closeMenu': 'Fechar menu de navegação',
@@ -16,21 +17,59 @@ export const ptBr = {
   'theme.dark': 'Escuro',
 
   // Home
-  'home.eyebrow': 'Podcast sobre Engenharia & Arquitetura Cloud',
-  'home.latestBadge': 'Episódio mais recente',
-  'home.listenNow': 'Ouvir agora',
+  'home.eyebrow': 'Podcast de Engenharia & Arquitetura Cloud',
+  'home.heroTitlePrefix': 'Cloud Casters: conversas técnicas',
+  'home.heroTitleAccent': 'com quem constrói',
+  'home.heroTitleSuffix': 'em nuvem',
+  'home.heroImageAlt': 'Microfone condensador de estúdio iluminado em ambiente de gravação',
+  'home.latestBadge': 'Novo',
+  'home.listenNow': 'Ouvir último episódio',
+  'home.browseEpisodes': 'Explorar episódios',
   'home.viewEpisode': 'Ver notas do episódio',
-  'home.recentTitle': 'Episódios recentes',
+  'home.topicsEyebrow': 'O que discutimos',
+  'home.topicsTitlePrefix': 'Temas profundos,',
+  'home.topicsTitleAccent': 'direto da produção',
+  'home.topicsSubtitle':
+    'Dos trade-offs de arquitetura às lições reais de escala, resiliência e FinOps em nuvem.',
+  'home.topicsExploreCta': 'Explorar catálogo completo',
+  'home.recentEyebrow': 'Catálogo',
+  'home.recentTitle': 'Últimos',
+  'home.recentTitleAccent': 'episódios',
   'home.recentSubtitle':
-    'Conversas técnicas sobre nuvem, arquitetura, DevOps e sistemas distribuídos.',
+    'Dê play direto no navegador e continue ouvindo enquanto explora as notas técnicas.',
   'home.viewAllEpisodes': 'Ver todos os episódios',
-  'home.aboutCta': 'Conheça os apresentadores',
+  'home.spotlightEyebrow': 'Acompanhe o show',
+  'home.spotlightTitle': 'Não perca nenhum episódio',
+  'home.spotlightBody':
+    'Episódios em áudio e vídeo com capítulos clicáveis, resumo executivo e links curados.',
+  'home.spotlightBullet1': 'Player persistente em todas as páginas do site',
+  'home.spotlightBullet2': 'Capítulos clicáveis e notas técnicas organizadas',
+  'home.spotlightBullet3': 'Disponível em áudio (RSS/Spotify) e vídeo no YouTube',
+  'home.spotlightCta': 'Assistir no YouTube',
+  'home.hostEyebrow': 'Quem faz o podcast',
+  'home.hostTitlePrefix': 'Conheça quem está',
+  'home.hostTitleAccent': 'atrás do microfone',
+  'home.aboutCta': 'Sobre o podcast',
+  'home.audienceEyebrow': 'Para quem é',
+  'home.audienceTitlePrefix': 'Feito para quem',
+  'home.audienceTitleAccent': 'constrói e opera',
+  'home.audienceSubtitle':
+    'Se você projeta, escala ou sustenta software em produção, este espaço é para você.',
+  'home.faqEyebrow': 'Dúvidas comuns',
+  'home.faqTitlePrefix': 'Perguntas',
+  'home.faqTitleAccent': 'frequentes',
+  'home.finalCtaTitlePrefix': 'Seu próximo episódio favorito está',
+  'home.finalCtaTitleAccent': 'a um play de distância',
+  'home.finalCtaBody':
+    'Escolha um episódio do catálogo, aperte o play e leve engenharia cloud real para o seu dia.',
+  'home.finalCtaButton': 'Começar a ouvir',
   'home.emptyTitle': 'Novos episódios em breve',
   'home.emptyDescription':
     'Estamos preparando os primeiros episódios do Cloud Casters. Assine na sua plataforma favorita para não perder o lançamento.',
 
   // Subscribe Platforms
-  'subscribe.heading': 'Ouça e assine em',
+  'subscribe.heading': 'Ouça grátis na sua plataforma favorita',
+  'subscribe.sidebarHeading': 'Ouça em',
   'subscribe.spotify': 'Spotify',
   'subscribe.apple': 'Apple Podcasts',
   'subscribe.youtube': 'YouTube',
@@ -38,9 +77,15 @@ export const ptBr = {
   'subscribe.rss': 'Feed RSS',
 
   // Episodes Archive
+  'episodes.breadcrumb': 'Episódios',
   'episodes.title': 'Todos os episódios',
+  'episodes.titlePrefix': 'Todos os',
+  'episodes.titleAccent': 'episódios',
   'episodes.description':
-    'Explore o catálogo completo do Cloud Casters, filtre por tema ou temporada e dê play direto no navegador.',
+    'Explore o catálogo completo do Cloud Casters, pesquise por assunto ou filtre por temporada e dê play direto no navegador.',
+  'episodes.searchLabel': 'Buscar episódios',
+  'episodes.searchPlaceholder': 'Buscar por título, tema ou tecnologia…',
+  'episodes.showingCount': 'Mostrando {visible} de {total} episódios',
   'episodes.filterAll': 'Todos',
   'episodes.seasonLabel': 'Temporada {season}',
   'episodes.emptyFilteredTitle': 'Nenhum episódio encontrado',
@@ -54,10 +99,16 @@ export const ptBr = {
 
   // Episode Detail
   'episode.numberLabel': 'Episódio #{number}',
+  'episode.hostedBy': 'Apresentado por',
+  'episode.guestLabel': 'Convidado',
   'episode.modeAudio': 'Ouvir (Áudio)',
   'episode.modeVideo': 'Assistir (Vídeo)',
   'episode.modeGroupLabel': 'Modo de reprodução',
   'episode.showNotesTitle': 'Notas do episódio',
+  'episode.takeawaysTitle': 'Principais aprendizados',
+  'episode.chaptersTitle': 'Capítulos',
+  'episode.chapterJumpHint': 'Ir para {time}',
+  'episode.guestsTitle': 'Sobre os convidados',
   'episode.resourcesTitle': 'Links e Recursos',
   'episode.previousEpisode': 'Episódio anterior',
   'episode.nextEpisode': 'Próximo episódio',
@@ -86,6 +137,13 @@ export const ptBr = {
 
   // About / Hosts
   'about.title': 'Sobre o Cloud Casters',
+  'about.storyEyebrow': 'Nossa história',
+  'about.storyTitlePrefix': 'Conversas técnicas',
+  'about.storyTitleAccent': 'sem filtro',
+  'about.storyImageAlt': 'Mesa de estúdio com microfone e fones de monitoramento',
+  'about.philosophyEyebrow': 'Nossa filosofia',
+  'about.philosophyTitlePrefix': 'Como pensamos',
+  'about.philosophyTitleAccent': 'cada episódio',
   'about.missionTitle': 'Nossa missão',
   'about.hostsTitle': 'Quem apresenta',
 
@@ -124,6 +182,9 @@ export const ptBr = {
 
   // Footer
   'footer.tagline': 'Podcast brasileiro sobre arquitetura cloud, engenharia e sistemas modernos.',
+  'footer.colShow': 'O Podcast',
+  'footer.colListen': 'Ouça agora',
+  'footer.colLegal': 'Privacidade & Legal',
   'footer.rights': '© {year} Cloud Casters. Todos os direitos reservados.',
 } as const;
 

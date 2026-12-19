@@ -7,23 +7,27 @@ interface Props {
   locale: Locale;
   placement: 'hero' | 'header' | 'episode' | 'footer';
   platformOverrides?: Partial<Record<SubscribePlatformId, string>>;
+  variant?: 'strip' | 'grid';
   compact?: boolean;
 }
 
-const { locale, placement, platformOverrides, compact = false } = Astro.props;
+const { locale, placement, platformOverrides, variant = 'strip', compact = false } = Astro.props;
 
 const platforms = SITE.platforms.map((platform) => ({
   ...platform,
   href: platformOverrides?.[platform.id] ?? platform.url,
 }));
+
+const headingText =
+  variant === 'grid' ? t(locale, 'subscribe.sidebarHeading') : t(locale, 'subscribe.heading');
 ---
 
 <div
-  class:list={['cc-subscribe-bar', { 'is-compact': compact }]}
+  class:list={['cc-subscribe-bar', `is-${variant}`, { 'is-compact': compact }]}
   data-subscribe-bar
   data-placement={placement}
 >
-  <p class="cc-subscribe-heading">{t(locale, 'subscribe.heading')}</p>
+  <p class="cc-subscribe-heading">{headingText}</p>
   <ul class="cc-subscribe-list">
     {
       platforms.map((platform) => (
@@ -32,11 +36,70 @@ const platforms = SITE.platforms.map((platform) => ({
             href={platform.href}
             target="_blank"
             rel="noopener noreferrer"
-            class="cc-subscribe-pill"
+            class="cc-subscribe-link"
             data-track-subscribe={platform.id}
             data-track-placement={placement}
           >
-            <span class="cc-subscribe-dot" data-platform={platform.id} aria-hidden="true" />
+            <span class="cc-platform-icon" aria-hidden="true">
+              {platform.id === 'spotify' && (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.58 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.15a.75.75 0 1 1-.33-1.46c4.57-1.05 8.5-.6 11.66 1.33a.75.75 0 0 1 .25 1.03Zm1.47-2.72a.94.94 0 0 1-1.29.31c-3.23-1.99-8.15-2.56-11.96-1.4a.94.94 0 1 1-.54-1.8c4.36-1.32 9.78-.68 13.48 1.6a.94.94 0 0 1 .31 1.29Zm.13-2.83c-3.87-2.3-10.26-2.51-13.95-1.39a1.12 1.12 0 1 1-.65-2.15c4.24-1.29 11.29-1.04 15.74 1.6a1.12 1.12 0 0 1-1.14 1.94Z" />
+                </svg>
+              )}
+              {platform.id === 'apple' && (
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="11" r="2" />
+                  <path d="M12 13v7" />
+                  <path d="M7.5 15.5a6.5 6.5 0 1 1 9 0" />
+                  <path d="M4.5 18a10 10 0 1 1 15 0" />
+                </svg>
+              )}
+              {platform.id === 'youtube' && (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.12C19.55 3.6 12 3.6 12 3.6s-7.55 0-9.4.48A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.85.48 9.4.48 9.4.48s7.55 0 9.4-.48a3 3 0 0 0 2.1-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.24 3.6-6.24 3.6Z" />
+                </svg>
+              )}
+              {platform.id === 'pocket_casts' && (
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 21a9 9 0 1 1 9-9" />
+                  <path d="M12 17a5 5 0 1 1 5-5" />
+                  <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                </svg>
+              )}
+              {platform.id === 'rss' && (
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 11a9 9 0 0 1 9 9" />
+                  <path d="M4 4a16 16 0 0 1 16 16" />
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor" />
+                </svg>
+              )}
+            </span>
             <span>{t(locale, platform.labelKey)}</span>
           </a>
         </li>
@@ -49,72 +112,84 @@ const platforms = SITE.platforms.map((platform) => ({
   .cc-subscribe-bar {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 1rem;
+  }
+
+  .cc-subscribe-bar.is-strip {
+    align-items: center;
+    text-align: center;
   }
 
   .cc-subscribe-heading {
     margin: 0;
     font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 500;
     color: var(--cc-text-muted);
+  }
+
+  .cc-subscribe-bar.is-grid .cc-subscribe-heading {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--cc-text-primary);
   }
 
   .cc-subscribe-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.625rem;
+    justify-content: center;
+    gap: 0.75rem 1.75rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .cc-subscribe-pill {
+  .cc-subscribe-bar.is-grid .cc-subscribe-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .cc-subscribe-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0.95rem;
-    border-radius: var(--cc-radius-pill);
-    border: 1px solid var(--cc-border-subtle);
-    background: var(--cc-bg-surface);
-    color: var(--cc-text-primary);
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
+    color: var(--cc-text-muted);
     text-decoration: none;
-    box-shadow: var(--cc-shadow-sm);
+    padding: 0.35rem 0.25rem;
   }
 
-  .cc-subscribe-pill:hover {
-    border-color: var(--cc-accent-primary);
-    color: var(--cc-accent-primary);
-    transform: translateY(-1px);
+  .cc-subscribe-link:hover {
+    color: var(--cc-text-primary);
   }
 
-  .cc-subscribe-dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 9999px;
-    background: var(--cc-accent-primary);
+  .cc-subscribe-bar.is-grid .cc-subscribe-link {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--cc-radius-sm);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface-elevated);
+    color: var(--cc-text-secondary);
+    font-size: 0.8125rem;
   }
 
-  .cc-subscribe-dot[data-platform='spotify'] {
-    background: #16a34a;
+  .cc-subscribe-bar.is-grid .cc-subscribe-link:hover {
+    border-color: var(--cc-accent-border);
+    color: var(--cc-accent-text);
   }
 
-  .cc-subscribe-dot[data-platform='apple'] {
-    background: #9333ea;
+  .cc-platform-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0.85;
   }
 
-  .cc-subscribe-dot[data-platform='youtube'] {
-    background: #dc2626;
-  }
-
-  .cc-subscribe-dot[data-platform='pocket_casts'] {
-    background: #e11d48;
-  }
-
-  .cc-subscribe-dot[data-platform='rss'] {
-    background: #ea580c;
+  .cc-subscribe-link:hover .cc-platform-icon {
+    color: var(--cc-accent-text);
+    opacity: 1;
   }
 </style>

@@ -17,6 +17,7 @@ interface Props {
   tags: string[];
   hasVideo?: boolean;
   surface?: PlaySourceSurface;
+  variant?: 'row' | 'card';
 }
 
 const {
@@ -32,6 +33,7 @@ const {
   tags,
   hasVideo = false,
   surface = 'card',
+  variant = 'row',
 } = Astro.props;
 
 const episodePath = getEpisodePath(locale, slug);
@@ -45,68 +47,314 @@ const snapshot: ActiveEpisodeSnapshot = {
 };
 ---
 
-<article class="cc-episode-card cc-surface-card" data-episode-card={slug}>
-  <a href={episodePath} class="cc-card-cover-link" tabindex="-1" aria-hidden="true">
-    <img src={coverImage} alt="" width="320" height="320" loading="lazy" class="cc-card-cover" />
-    <span class="cc-card-duration">{duration}</span>
-  </a>
-
-  <div class="cc-card-body">
-    <div class="cc-card-meta">
-      <span class="cc-ep-badge">{t(locale, 'episode.numberLabel', { number: episodeNumber })}</span>
-      <time datetime={pubDate.toISOString()}>{formatEpisodeDate(locale, pubDate)}</time>
-      {hasVideo && <span class="cc-video-badge">YouTube</span>}
-    </div>
-
-    <h3 class="cc-card-title">
-      <a href={episodePath}>{title}</a>
-    </h3>
-
-    <p class="cc-card-summary">{summary}</p>
-
-    {
-      tags.length > 0 && (
-        <ul class="cc-card-tags" aria-label="Tags">
-          {tags.slice(0, 3).map((tag) => (
-            <li class="cc-tag-pill">#{tag}</li>
-          ))}
-        </ul>
-      )
-    }
-
-    <div class="cc-card-actions">
-      <button
-        type="button"
-        class="cc-card-play-btn"
-        data-play-episode={JSON.stringify(snapshot)}
-        data-play-episode-slug={slug}
-        data-play-surface={surface}
-        data-label-play={t(locale, 'episodes.playEpisode')}
-        data-label-pause={t(locale, 'episodes.pauseEpisode')}
-        data-playing="false"
-        aria-pressed="false"
-      >
-        <span class="cc-play-glyph" aria-hidden="true">▶</span>
-        <span class="cc-pause-glyph" aria-hidden="true">❚❚</span>
-        <span data-play-label>{t(locale, 'episodes.playEpisode')}</span>
-      </button>
-
-      <a href={episodePath} class="cc-card-detail-link">
-        {t(locale, 'home.viewEpisode')} →
+{
+  variant === 'row' ? (
+    <article class="cc-ep-row" data-episode-card={slug}>
+      <a href={episodePath} class="cc-ep-row-thumb-link" tabindex="-1" aria-hidden="true">
+        <img
+          src={coverImage}
+          alt=""
+          width="88"
+          height="88"
+          loading="lazy"
+          class="cc-ep-row-thumb"
+        />
       </a>
-    </div>
-  </div>
-</article>
+
+      <div class="cc-ep-row-body">
+        <div class="cc-ep-row-meta">
+          <span class="cc-ep-num">
+            {t(locale, 'episode.numberLabel', { number: episodeNumber })}
+          </span>
+          <span aria-hidden="true">·</span>
+          <time datetime={pubDate.toISOString()}>{formatEpisodeDate(locale, pubDate)}</time>
+          <span aria-hidden="true">·</span>
+          <span class="tabular-nums">{duration}</span>
+          {hasVideo && <span class="cc-video-pill">YouTube</span>}
+        </div>
+
+        <h3 class="cc-ep-row-title">
+          <a href={episodePath}>{title}</a>
+        </h3>
+
+        <p class="cc-ep-row-summary">{summary}</p>
+      </div>
+
+      <div class="cc-ep-row-action">
+        <button
+          type="button"
+          class="cc-circle-play-btn"
+          data-play-episode={JSON.stringify(snapshot)}
+          data-play-episode-slug={slug}
+          data-play-surface={surface}
+          data-label-play={t(locale, 'episodes.playEpisode')}
+          data-label-pause={t(locale, 'episodes.pauseEpisode')}
+          data-playing="false"
+          aria-pressed="false"
+        >
+          <span class="cc-play-glyph" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7Z" />
+            </svg>
+          </span>
+          <span class="cc-pause-glyph" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </span>
+          <span class="sr-only" data-play-label>
+            {t(locale, 'episodes.playEpisode')}
+          </span>
+        </button>
+      </div>
+    </article>
+  ) : (
+    <article class="cc-episode-card cc-surface-card" data-episode-card={slug}>
+      <a href={episodePath} class="cc-card-cover-link" tabindex="-1" aria-hidden="true">
+        <img
+          src={coverImage}
+          alt=""
+          width="360"
+          height="240"
+          loading="lazy"
+          class="cc-card-cover"
+        />
+        <span class="cc-card-ep-pill">
+          {t(locale, 'episode.numberLabel', { number: episodeNumber })}
+        </span>
+        <span class="cc-card-duration">{duration}</span>
+      </a>
+
+      <div class="cc-card-body">
+        <div class="cc-card-meta">
+          <time datetime={pubDate.toISOString()}>{formatEpisodeDate(locale, pubDate)}</time>
+          {hasVideo && <span class="cc-video-pill">YouTube</span>}
+        </div>
+
+        <h3 class="cc-card-title">
+          <a href={episodePath}>{title}</a>
+        </h3>
+
+        <p class="cc-card-summary">{summary}</p>
+
+        {tags.length > 0 && (
+          <ul class="cc-card-tags" aria-label="Tags">
+            {tags.slice(0, 3).map((tag) => (
+              <li class="cc-tag-pill">#{tag}</li>
+            ))}
+          </ul>
+        )}
+
+        <div class="cc-card-actions">
+          <a href={episodePath} class="cc-card-detail-link">
+            {t(locale, 'home.viewEpisode')} →
+          </a>
+
+          <button
+            type="button"
+            class="cc-circle-play-btn"
+            data-play-episode={JSON.stringify(snapshot)}
+            data-play-episode-slug={slug}
+            data-play-surface={surface}
+            data-label-play={t(locale, 'episodes.playEpisode')}
+            data-label-pause={t(locale, 'episodes.pauseEpisode')}
+            data-playing="false"
+            aria-pressed="false"
+          >
+            <span class="cc-play-glyph" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.14v14l11-7-11-7Z" />
+              </svg>
+            </span>
+            <span class="cc-pause-glyph" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            </span>
+            <span class="sr-only" data-play-label>
+              {t(locale, 'episodes.playEpisode')}
+            </span>
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}
 
 <style>
+  /* Horizontal Compact Row (Velixa archive & homepage list style) */
+  .cc-ep-row {
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    padding: 1rem 1.125rem;
+    border-radius: var(--cc-radius-md);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    transition:
+      border-color 200ms var(--cc-ease),
+      background-color 200ms var(--cc-ease),
+      transform 200ms var(--cc-ease);
+  }
+
+  .cc-ep-row:hover {
+    border-color: var(--cc-border-strong);
+    background: var(--cc-bg-surface-elevated);
+  }
+
+  .cc-ep-row-thumb-link {
+    display: block;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: var(--cc-radius-sm);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--cc-bg-surface-subtle);
+    border: 1px solid var(--cc-border-subtle);
+  }
+
+  @media (max-width: 520px) {
+    .cc-ep-row {
+      align-items: flex-start;
+      padding: 0.875rem;
+      gap: 0.875rem;
+    }
+
+    .cc-ep-row-thumb-link {
+      width: 4.25rem;
+      height: 4.25rem;
+    }
+  }
+
+  .cc-ep-row-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 350ms var(--cc-ease);
+  }
+
+  .cc-ep-row:hover .cc-ep-row-thumb {
+    transform: scale(1.04);
+  }
+
+  .cc-ep-row-body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .cc-ep-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-ep-num {
+    font-weight: 500;
+    color: var(--cc-accent-text);
+  }
+
+  .cc-video-pill {
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--cc-radius-pill);
+    background: var(--cc-accent-soft);
+    color: var(--cc-accent-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .cc-ep-row-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--cc-text-primary);
+  }
+
+  .cc-ep-row-title a {
+    text-decoration: none;
+  }
+
+  .cc-ep-row-title a:hover {
+    color: var(--cc-accent-text);
+  }
+
+  .cc-ep-row-summary {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.5;
+  }
+
+  .cc-ep-row-action {
+    flex-shrink: 0;
+  }
+
+  /* Circular Play Button (shared by row & card) */
+  .cc-circle-play-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-strong);
+    background: var(--cc-bg-surface-elevated);
+    color: var(--cc-text-primary);
+    cursor: pointer;
+    transition:
+      background-color 200ms var(--cc-ease),
+      border-color 200ms var(--cc-ease),
+      color 200ms var(--cc-ease),
+      transform 200ms var(--cc-ease);
+  }
+
+  .cc-circle-play-btn:hover {
+    border-color: var(--cc-accent-primary);
+    background: var(--cc-accent-primary);
+    color: var(--cc-text-on-accent);
+    transform: scale(1.04);
+  }
+
+  .cc-circle-play-btn[data-playing='true'] {
+    border-color: var(--cc-accent-primary);
+    background: var(--cc-accent-primary);
+    color: var(--cc-text-on-accent);
+  }
+
+  .cc-circle-play-btn .cc-pause-glyph {
+    display: none;
+  }
+
+  .cc-circle-play-btn[data-playing='true'] .cc-play-glyph {
+    display: none;
+  }
+
+  .cc-circle-play-btn[data-playing='true'] .cc-pause-glyph {
+    display: inline-flex;
+  }
+
+  /* Vertical Featured Card Variant */
   .cc-episode-card {
     display: flex;
     flex-direction: column;
     overflow: hidden;
     transition:
-      transform 180ms ease,
-      box-shadow 180ms ease,
-      border-color 180ms ease;
+      transform 200ms var(--cc-ease),
+      box-shadow 200ms var(--cc-ease),
+      border-color 200ms var(--cc-ease);
   }
 
   .cc-episode-card:hover {
@@ -130,16 +378,28 @@ const snapshot: ActiveEpisodeSnapshot = {
     display: block;
   }
 
-  .cc-card-duration {
+  .cc-card-ep-pill {
     position: absolute;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    padding: 0.25rem 0.6rem;
+    left: 0.85rem;
+    top: 0.85rem;
+    padding: 0.25rem 0.65rem;
     border-radius: var(--cc-radius-pill);
-    background: rgba(15, 23, 42, 0.82);
+    background: rgba(12, 12, 12, 0.82);
     color: #ffffff;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 500;
+  }
+
+  .cc-card-duration {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--cc-radius-pill);
+    background: rgba(12, 12, 12, 0.82);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
@@ -148,7 +408,7 @@ const snapshot: ActiveEpisodeSnapshot = {
     flex: 1;
     flex-direction: column;
     padding: 1.25rem;
-    gap: 0.75rem;
+    gap: 0.7rem;
   }
 
   .cc-card-meta {
@@ -160,26 +420,10 @@ const snapshot: ActiveEpisodeSnapshot = {
     color: var(--cc-text-muted);
   }
 
-  .cc-ep-badge {
-    padding: 0.15rem 0.55rem;
-    border-radius: var(--cc-radius-pill);
-    background: var(--cc-accent-soft);
-    color: var(--cc-accent-text);
-    font-weight: 700;
-  }
-
-  .cc-video-badge {
-    padding: 0.15rem 0.55rem;
-    border-radius: var(--cc-radius-pill);
-    background: var(--cc-accent-wave-soft);
-    color: var(--cc-accent-wave);
-    font-weight: 700;
-  }
-
   .cc-card-title {
     margin: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 600;
     line-height: 1.35;
   }
 
@@ -188,13 +432,13 @@ const snapshot: ActiveEpisodeSnapshot = {
   }
 
   .cc-card-title a:hover {
-    color: var(--cc-accent-primary);
+    color: var(--cc-accent-text);
   }
 
   .cc-card-summary {
     margin: 0;
-    font-size: 0.9375rem;
-    color: var(--cc-text-secondary);
+    font-size: 0.875rem;
+    color: var(--cc-text-muted);
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
@@ -216,56 +460,22 @@ const snapshot: ActiveEpisodeSnapshot = {
     background: var(--cc-bg-surface-subtle);
     color: var(--cc-text-secondary);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .cc-card-actions {
     margin-top: auto;
-    padding-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--cc-border-subtle);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
   }
 
-  .cc-card-play-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.95rem;
-    border-radius: var(--cc-radius-pill);
-    border: 1px solid transparent;
-    background: var(--cc-accent-primary);
-    color: var(--cc-text-on-accent);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .cc-card-play-btn:hover {
-    background: var(--cc-accent-primary-hover);
-  }
-
-  .cc-card-play-btn[data-playing='true'] {
-    background: var(--cc-accent-wave);
-  }
-
-  .cc-card-play-btn .cc-pause-glyph {
-    display: none;
-  }
-
-  .cc-card-play-btn[data-playing='true'] .cc-play-glyph {
-    display: none;
-  }
-
-  .cc-card-play-btn[data-playing='true'] .cc-pause-glyph {
-    display: inline;
-  }
-
   .cc-card-detail-link {
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--cc-accent-text);
     text-decoration: none;
   }

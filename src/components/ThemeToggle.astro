@@ -22,8 +22,8 @@ const labelLight = t(locale, 'theme.switchToLight');
 >
   <svg
     class="cc-icon-sun"
-    width="18"
-    height="18"
+    width="17"
+    height="17"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -44,8 +44,8 @@ const labelLight = t(locale, 'theme.switchToLight');
   </svg>
   <svg
     class="cc-icon-moon"
-    width="18"
-    height="18"
+    width="17"
+    height="17"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -63,22 +63,23 @@ const labelLight = t(locale, 'theme.switchToLight');
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.375rem;
-    height: 2.375rem;
-    border-radius: var(--cc-radius-pill);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem;
     border: 1px solid var(--cc-border-subtle);
-    background: var(--cc-bg-surface-subtle);
+    background: var(--cc-bg-surface);
     color: var(--cc-text-primary);
     cursor: pointer;
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease,
-      transform 150ms ease;
+      background-color 200ms var(--cc-ease),
+      border-color 200ms var(--cc-ease),
+      color 200ms var(--cc-ease);
   }
 
   .cc-theme-toggle:hover {
     border-color: var(--cc-border-strong);
-    background: var(--cc-bg-surface);
+    background: var(--cc-bg-surface-elevated);
+    color: var(--cc-accent-text);
   }
 
   .cc-icon-sun {
