@@ -6,7 +6,7 @@ pubDate: 2026-01-15
 duration: '38:45'
 durationSeconds: 2325
 summary: 'No episódio inaugural, apresentamos a proposta do Cloud Casters e discutimos os trade-offs reais ao projetar sistemas distribuídos em nuvem.'
-coverImage: '/images/podcast-cover.svg'
+coverImage: '/images/podcast-cover.png'
 audioUrl: 'https://cdn.cloudcasters.example/audio/ep-001.mp3'
 youtubeId: 'dQw4w9WgXcQ'
 tags:
@@ -17,6 +17,19 @@ platformLinks:
   spotify: 'https://open.spotify.com/'
   apple: 'https://podcasts.apple.com/'
   youtube: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+takeaways:
+  - 'Um monólito modular bem delimitado quase sempre entrega mais velocidade e previsibilidade do que microserviços prematuros.'
+  - 'Tráfego cross-AZ e egress de rede costumam ser os maiores vilões silenciosos em faturas cloud de alta escala.'
+  - 'Observabilidade (logs estruturados, métricas de latência p95/p99 e tracing) precisa nascer no primeiro deploy, não no primeiro incidente.'
+chapters:
+  - time: '00:00'
+    title: 'Abertura e propósito do Cloud Casters'
+  - time: '06:15'
+    title: 'Monólito modular vs. microserviços na prática'
+  - time: '18:40'
+    title: 'Custos invisíveis de rede entre zonas e regiões'
+  - time: '29:10'
+    title: 'Observabilidade mínima viável para dormir tranquilo'
 resources:
   - title: 'Cloud Native Computing Foundation (CNCF)'
     url: 'https://www.cncf.io/'

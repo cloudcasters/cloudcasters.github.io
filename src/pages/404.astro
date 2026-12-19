@@ -11,23 +11,27 @@ const locale = DEFAULT_LOCALE;
   description={t(locale, 'notFound.description')}
   locale={locale}
 >
-  <section class="cc-container flex flex-col items-center justify-center py-24 text-center">
-    <p
-      class="m-0 rounded-full bg-[var(--cc-accent-soft)] px-4 py-1 text-sm font-extrabold text-[var(--cc-accent-text)]"
-    >
-      {t(locale, 'notFound.code')}
-    </p>
-    <h1 class="mt-4 text-3xl font-extrabold sm:text-5xl">{t(locale, 'notFound.title')}</h1>
-    <p class="mt-4 max-w-lg text-base text-[var(--cc-text-secondary)] sm:text-lg">
-      {t(locale, 'notFound.description')}
-    </p>
-    <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a href={getPagePath(locale, 'home')} class="cc-btn-primary">
-        {t(locale, 'notFound.backHome')}
-      </a>
-      <a href={getPagePath(locale, 'episodes')} class="cc-btn-secondary">
-        {t(locale, 'notFound.browseEpisodes')}
-      </a>
+  <section class="cc-hero-shell cc-notfound-shell">
+    <div class="cc-container-narrow flex flex-col items-center justify-center py-24 text-center">
+      <p class="cc-eyebrow">{t(locale, 'notFound.code')}</p>
+      <h1 class="mt-4 text-3xl font-semibold sm:text-5xl">{t(locale, 'notFound.title')}</h1>
+      <p class="mt-4 max-w-lg text-base text-[var(--cc-text-muted)] sm:text-lg">
+        {t(locale, 'notFound.description')}
+      </p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href={getPagePath(locale, 'home')} class="cc-btn-primary">
+          {t(locale, 'notFound.backHome')}
+        </a>
+        <a href={getPagePath(locale, 'episodes')} class="cc-btn-secondary">
+          {t(locale, 'notFound.browseEpisodes')}
+        </a>
+      </div>
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .cc-notfound-shell {
+    border-bottom: 0;
+  }
+</style>

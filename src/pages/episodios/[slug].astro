@@ -2,7 +2,8 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import MediaToggle from '../../components/MediaToggle';
 import SubscribeBar from '../../components/SubscribeBar.astro';
-import { getEpisodeSlugFromId } from '../../content/schema';
+import { getEpisodeSlugFromId, parseDurationToSeconds } from '../../content/schema';
+import { SITE } from '../../data/site';
 import { DEFAULT_LOCALE } from '../../i18n/config';
 import { formatEpisodeDate, getEpisodePath, getPagePath, t } from '../../i18n/utils';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -83,6 +84,13 @@ const platformOverrides = data.platformLinks
       pocket_casts: data.platformLinks.pocketCasts,
     }
   : undefined;
+
+const primaryTag = data.tags[0];
+const hostNames = SITE.hosts.map((h) => h.name).join(' & ');
+const coverBadge =
+  data.season !== undefined
+    ? `${t(locale, 'episodes.seasonLabel', { season: data.season })} · ${t(locale, 'episode.numberLabel', { number: data.episodeNumber })}`
+    : t(locale, 'episode.numberLabel', { number: data.episodeNumber });
 ---
 
 <BaseLayout
@@ -101,52 +109,77 @@ const platformOverrides = data.platformLinks
   }}
 >
   <article>
-    <header class="cc-detail-header">
+    {/* Split Episode Hero */}
+    <header class="cc-hero-shell cc-detail-header">
       <div class="cc-container">
-        <a href={getPagePath(locale, 'episodes')} class="cc-back-link">
-          ← {t(locale, 'episode.backToArchive')}
-        </a>
+        <nav aria-label="Breadcrumb" class="cc-detail-breadcrumb">
+          <a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a>
+          <span aria-hidden="true">/</span>
+          <a href={getPagePath(locale, 'episodes')}>{t(locale, 'episodes.breadcrumb')}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">
+            {t(locale, 'episode.numberLabel', { number: data.episodeNumber })}
+          </span>
+        </nav>
 
         <div class="cc-detail-hero">
-          <img
-            src={data.coverImage}
-            alt={data.title}
-            width="240"
-            height="240"
-            class="cc-detail-cover"
-          />
+          <div class="cc-detail-cover-wrap">
+            <img
+              src={data.coverImage}
+              alt={data.title}
+              width="320"
+              height="320"
+              class="cc-detail-cover"
+            />
+            <span class="cc-detail-cover-pill">{coverBadge}</span>
+          </div>
 
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 text-sm text-[var(--cc-text-muted)]">
-              <span
-                class="rounded-full bg-[var(--cc-accent-soft)] px-3 py-1 font-bold text-[var(--cc-accent-text)]"
-              >
-                {t(locale, 'episode.numberLabel', { number: data.episodeNumber })}
-              </span>
-              {
-                data.season !== undefined && (
-                  <span>{t(locale, 'episodes.seasonLabel', { season: data.season })}</span>
-                )
-              }
-              <span aria-hidden="true">•</span>
+            {
+              primaryTag && (
+                <a
+                  href={`${getPagePath(locale, 'episodes')}?tag=${primaryTag}`}
+                  class="cc-eyebrow no-underline hover:underline"
+                >
+                  #{primaryTag}
+                </a>
+              )
+            }
+
+            <h1 class="cc-detail-h1">{data.title}</h1>
+            <p class="cc-detail-summary">{data.summary}</p>
+
+            <div class="cc-detail-meta-bar">
+              <span>{t(locale, 'episode.numberLabel', { number: data.episodeNumber })}</span>
+              <span aria-hidden="true">·</span>
               <time datetime={data.pubDate.toISOString()}>
                 {formatEpisodeDate(locale, data.pubDate)}
               </time>
-              <span aria-hidden="true">•</span>
+              <span aria-hidden="true">·</span>
               <span class="tabular-nums">{data.duration}</span>
+              {
+                hostNames && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t(locale, 'episode.hostedBy')} {hostNames}
+                    </span>
+                  </>
+                )
+              }
             </div>
-
-            <h1 class="mt-3 text-2xl font-extrabold sm:text-4xl">{data.title}</h1>
-            <p class="mt-3 max-w-3xl text-base text-[var(--cc-text-secondary)] sm:text-lg">
-              {data.summary}
-            </p>
 
             {
               data.tags.length > 0 && (
                 <ul class="mt-4 flex flex-wrap gap-2 list-none p-0">
                   {data.tags.map((tag) => (
-                    <li class="rounded-full bg-[var(--cc-bg-surface)] border border-[var(--cc-border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--cc-text-secondary)]">
-                      #{tag}
+                    <li>
+                      <a
+                        href={`${getPagePath(locale, 'episodes')}?tag=${tag}`}
+                        class="cc-detail-tag"
+                      >
+                        #{tag}
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -157,136 +190,238 @@ const platformOverrides = data.platformLinks
       </div>
     </header>
 
-    <div class="cc-container py-10">
-      <div class="mx-auto max-w-4xl space-y-10">
-        {/* Conditional Audio/Video switcher vs. Audio-only card */}
-        {
-          data.youtubeId ? (
-            <MediaToggle
-              client:load
-              locale={locale}
-              episode={snapshot}
-              youtubeId={data.youtubeId}
-              duration={data.duration}
-            />
-          ) : (
-            <div class="cc-surface-card p-5 sm:p-6" data-audio-only-card>
-              <div class="flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                  <button
-                    type="button"
-                    class="cc-btn-primary"
-                    data-detail-audio-play
-                    data-play-episode={JSON.stringify(snapshot)}
-                    data-play-episode-slug={slug}
-                    data-play-surface="detail"
-                    data-label-play={t(locale, 'episodes.playEpisode')}
-                    data-label-pause={t(locale, 'episodes.pauseEpisode')}
-                    data-playing="false"
-                    aria-pressed="false"
-                  >
-                    <span aria-hidden="true">▶</span>
-                    <span data-play-label>{t(locale, 'episodes.playEpisode')}</span>
-                  </button>
-                  <span class="text-sm font-semibold text-[var(--cc-text-secondary)] tabular-nums">
-                    {data.duration}
-                  </span>
-                </div>
-              </div>
+    {/* 65 / 35 Content + Sticky Sidebar */}
+    <div class="cc-container py-10 sm:py-12">
+      <div class="cc-detail-grid">
+        <div class="cc-detail-main">
+          {/* Upgraded Inline Audio / Video Player Island */}
+          <MediaToggle
+            client:load
+            locale={locale}
+            episode={snapshot}
+            youtubeId={data.youtubeId}
+            duration={data.duration}
+          />
+
+          {/* Show Notes Prose */}
+          <section aria-labelledby="show-notes-heading" class="cc-surface-card p-6 sm:p-8">
+            <h2 id="show-notes-heading" class="text-2xl font-semibold">
+              {t(locale, 'episode.showNotesTitle')}
+            </h2>
+            <div class="cc-prose mt-5">
+              <Content />
             </div>
-          )
-        }
+          </section>
 
-        <SubscribeBar locale={locale} placement="episode" platformOverrides={platformOverrides} />
-
-        {/* MDX Show Notes */}
-        <section aria-labelledby="show-notes-heading" class="cc-surface-card p-6 sm:p-8">
-          <h2 id="show-notes-heading" class="text-2xl font-extrabold">
-            {t(locale, 'episode.showNotesTitle')}
-          </h2>
-          <div class="cc-prose mt-5">
-            <Content />
-          </div>
-        </section>
-
-        {/* Curated Resources */}
-        {
-          data.resources.length > 0 && (
-            <section
-              aria-labelledby="resources-heading"
-              class="cc-surface-card p-6 sm:p-8"
-              data-resources-section
-            >
-              <h2 id="resources-heading" class="text-2xl font-extrabold">
-                {t(locale, 'episode.resourcesTitle')}
-              </h2>
-              <ul class="mt-5 grid gap-3 list-none p-0 sm:grid-cols-2">
-                {data.resources.map((resource) => (
-                  <li>
-                    <a
-                      href={resource.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="cc-resource-card"
-                      data-track-resource
-                      data-episode-slug={slug}
-                      data-link-title={resource.title}
-                      data-link-url={resource.url}
-                    >
-                      <span class="font-bold text-[var(--cc-text-primary)]">
-                        {resource.title} ↗
+          {/* Numbered Key Takeaways */}
+          {
+            data.takeaways.length > 0 && (
+              <section aria-labelledby="takeaways-heading" class="space-y-4" data-takeaways-section>
+                <h2 id="takeaways-heading" class="text-2xl font-semibold">
+                  {t(locale, 'episode.takeawaysTitle')}
+                </h2>
+                <ol class="m-0 list-none space-y-3 p-0">
+                  {data.takeaways.map((point, index) => (
+                    <li class="cc-takeaway-card">
+                      <span class="cc-takeaway-num" aria-hidden="true">
+                        {index + 1}
                       </span>
-                      {resource.description && (
-                        <span class="text-sm text-[var(--cc-text-secondary)]">
-                          {resource.description}
-                        </span>
+                      <p class="m-0 text-sm leading-relaxed text-[var(--cc-text-secondary)] sm:text-base">
+                        {point}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )
+          }
+
+          {/* Clickable Chapters / Timestamps */}
+          {
+            data.chapters.length > 0 && (
+              <section
+                aria-labelledby="chapters-heading"
+                class="cc-surface-card p-6 sm:p-8"
+                data-chapters-section
+              >
+                <h2 id="chapters-heading" class="text-2xl font-semibold">
+                  {t(locale, 'episode.chaptersTitle')}
+                </h2>
+                <ul class="mt-4 m-0 list-none space-y-2 p-0">
+                  {data.chapters.map((chapter) => {
+                    const chapterSec = parseDurationToSeconds(chapter.time);
+                    return (
+                      <li>
+                        <button
+                          type="button"
+                          class="cc-chapter-row"
+                          data-chapter-jump
+                          data-chapter-seconds={String(chapterSec)}
+                          data-chapter-episode={JSON.stringify(snapshot)}
+                        >
+                          <span class="cc-chapter-time tabular-nums">{chapter.time}</span>
+                          <span class="cc-chapter-title">{chapter.title}</span>
+                          <span class="cc-chapter-arrow" aria-hidden="true">
+                            ▶
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )
+          }
+
+          {/* About the Guests */}
+          {
+            data.guests.length > 0 && (
+              <section aria-labelledby="guests-heading" class="space-y-4" data-guests-section>
+                <h2 id="guests-heading" class="text-2xl font-semibold">
+                  {t(locale, 'episode.guestsTitle')}
+                </h2>
+                <div class="grid gap-4">
+                  {data.guests.map((guest) => (
+                    <div class="cc-surface-card flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+                      {guest.avatarUrl && (
+                        <img
+                          src={guest.avatarUrl}
+                          alt={guest.name}
+                          width="72"
+                          height="72"
+                          loading="lazy"
+                          class="h-18 w-18 shrink-0 rounded-full border border-[var(--cc-border-subtle)] object-cover"
+                        />
                       )}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
+                      <div class="min-w-0 flex-1">
+                        <p class="cc-eyebrow">{guest.role ?? t(locale, 'episode.guestLabel')}</p>
+                        <h3 class="mt-1.5 text-lg font-semibold">
+                          {guest.url ? (
+                            <a
+                              href={guest.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-[var(--cc-text-primary)] no-underline hover:text-[var(--cc-accent-text)]"
+                            >
+                              {guest.name} ↗
+                            </a>
+                          ) : (
+                            guest.name
+                          )}
+                        </h3>
+                        {guest.bio && (
+                          <p class="mt-1.5 m-0 text-sm text-[var(--cc-text-muted)]">{guest.bio}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          }
 
-        {/* Previous / Next Episode Navigation */}
-        {
-          (prevEpisode || nextEpisode) && (
-            <nav class="grid gap-4 sm:grid-cols-2" aria-label="Navegação entre episódios">
-              {prevEpisode ? (
-                <a
-                  href={getEpisodePath(locale, prevEpisode.slug)}
-                  class="cc-ep-nav-card"
-                  data-prev-episode
-                >
-                  <span class="text-xs font-bold uppercase tracking-wide text-[var(--cc-text-muted)]">
-                    ← {t(locale, 'episode.previousEpisode')}
-                  </span>
-                  <span class="mt-1 font-bold text-[var(--cc-text-primary)]">
-                    #{prevEpisode.episodeNumber} · {prevEpisode.title}
-                  </span>
-                </a>
-              ) : (
-                <div aria-hidden="true" />
-              )}
+          {/* Curated Resources */}
+          {
+            data.resources.length > 0 && (
+              <section
+                aria-labelledby="resources-heading"
+                class="cc-surface-card p-6 sm:p-8"
+                data-resources-section
+              >
+                <h2 id="resources-heading" class="text-2xl font-semibold">
+                  {t(locale, 'episode.resourcesTitle')}
+                </h2>
+                <ul class="mt-5 grid gap-3 list-none p-0 sm:grid-cols-2">
+                  {data.resources.map((resource) => (
+                    <li>
+                      <a
+                        href={resource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="cc-resource-card"
+                        data-track-resource
+                        data-episode-slug={slug}
+                        data-link-title={resource.title}
+                        data-link-url={resource.url}
+                      >
+                        <span class="font-medium text-[var(--cc-text-primary)]">
+                          {resource.title} ↗
+                        </span>
+                        {resource.description && (
+                          <span class="text-sm text-[var(--cc-text-muted)]">
+                            {resource.description}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
 
-              {nextEpisode && (
-                <a
-                  href={getEpisodePath(locale, nextEpisode.slug)}
-                  class="cc-ep-nav-card sm:text-right"
-                  data-next-episode
-                >
-                  <span class="text-xs font-bold uppercase tracking-wide text-[var(--cc-text-muted)]">
-                    {t(locale, 'episode.nextEpisode')} →
-                  </span>
-                  <span class="mt-1 font-bold text-[var(--cc-text-primary)]">
-                    #{nextEpisode.episodeNumber} · {nextEpisode.title}
-                  </span>
-                </a>
-              )}
-            </nav>
-          )
-        }
+          {/* Previous / Next Episode Navigation */}
+          {
+            (prevEpisode || nextEpisode) && (
+              <nav class="grid gap-4 sm:grid-cols-2" aria-label="Navegação entre episódios">
+                {prevEpisode ? (
+                  <a
+                    href={getEpisodePath(locale, prevEpisode.slug)}
+                    class="cc-ep-nav-card"
+                    data-prev-episode
+                  >
+                    <span class="text-xs font-medium text-[var(--cc-accent-text)]">
+                      ← {t(locale, 'episode.previousEpisode')}
+                    </span>
+                    <span class="mt-1 font-medium text-[var(--cc-text-primary)]">
+                      #{prevEpisode.episodeNumber} · {prevEpisode.title}
+                    </span>
+                  </a>
+                ) : (
+                  <div aria-hidden="true" />
+                )}
+
+                {nextEpisode && (
+                  <a
+                    href={getEpisodePath(locale, nextEpisode.slug)}
+                    class="cc-ep-nav-card sm:text-right"
+                    data-next-episode
+                  >
+                    <span class="text-xs font-medium text-[var(--cc-accent-text)]">
+                      {t(locale, 'episode.nextEpisode')} →
+                    </span>
+                    <span class="mt-1 font-medium text-[var(--cc-text-primary)]">
+                      #{nextEpisode.episodeNumber} · {nextEpisode.title}
+                    </span>
+                  </a>
+                )}
+              </nav>
+            )
+          }
+        </div>
+
+        {/* Sticky Sidebar */}
+        <aside class="cc-detail-sidebar">
+          <div class="cc-surface-card p-6">
+            <SubscribeBar
+              locale={locale}
+              placement="episode"
+              variant="grid"
+              platformOverrides={platformOverrides}
+            />
+          </div>
+
+          <div class="cc-focal-card p-6">
+            <p class="cc-eyebrow">{t(locale, 'home.spotlightEyebrow')}</p>
+            <h2 class="mt-2.5 text-lg font-semibold">{t(locale, 'home.spotlightTitle')}</h2>
+            <p class="mt-2 text-sm text-[var(--cc-text-muted)]">
+              {t(locale, 'home.spotlightBody')}
+            </p>
+            <a href={getPagePath(locale, 'episodes')} class="cc-btn-secondary mt-5 w-full">
+              {t(locale, 'episode.backToArchive')}
+            </a>
+          </div>
+        </aside>
       </div>
     </div>
   </article>
@@ -294,31 +429,33 @@ const platformOverrides = data.platformLinks
 
 <style>
   .cc-detail-header {
-    background: linear-gradient(180deg, var(--cc-bg-hero-start) 0%, var(--cc-bg-hero-end) 100%);
-    border-bottom: 1px solid var(--cc-border-subtle);
-    padding-block: 2.25rem 3rem;
+    padding-block: 2.5rem 3.25rem;
   }
 
-  .cc-back-link {
-    display: inline-flex;
+  .cc-detail-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.9rem;
-    font-weight: 600;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-detail-breadcrumb a {
     color: var(--cc-accent-text);
     text-decoration: none;
   }
 
-  .cc-back-link:hover {
+  .cc-detail-breadcrumb a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
   .cc-detail-hero {
-    margin-top: 1.5rem;
+    margin-top: 1.75rem;
     display: flex;
     flex-direction: column;
-    gap: 1.75rem;
+    gap: 2rem;
     align-items: flex-start;
   }
 
@@ -329,13 +466,181 @@ const platformOverrides = data.platformLinks
     }
   }
 
-  .cc-detail-cover {
-    width: 11rem;
-    height: 11rem;
-    border-radius: 1.25rem;
-    object-fit: cover;
+  .cc-detail-cover-wrap {
+    position: relative;
+    width: min(100%, 16rem);
+    aspect-ratio: 1 / 1;
+    border-radius: var(--cc-radius-lg);
+    overflow: hidden;
     border: 1px solid var(--cc-border-subtle);
     box-shadow: var(--cc-shadow-md);
+    flex-shrink: 0;
+  }
+
+  .cc-detail-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cc-detail-cover-pill {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--cc-radius-pill);
+    background: rgba(12, 12, 12, 0.84);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .cc-detail-h1 {
+    margin: 0.75rem 0 0;
+    font-size: clamp(1.875rem, 4.2vw, 3rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .cc-detail-summary {
+    margin: 0.9rem 0 0;
+    max-width: 44rem;
+    font-size: 1.0625rem;
+    color: var(--cc-text-muted);
+    line-height: 1.65;
+  }
+
+  .cc-detail-meta-bar {
+    margin-top: 1.15rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-secondary);
+  }
+
+  .cc-detail-tag {
+    display: inline-block;
+    padding: 0.25rem 0.7rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    color: var(--cc-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .cc-detail-tag:hover {
+    border-color: var(--cc-accent-border);
+    color: var(--cc-accent-text);
+  }
+
+  .cc-detail-grid {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .cc-detail-grid {
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+
+    .cc-detail-sidebar {
+      position: sticky;
+      top: 6.25rem;
+    }
+  }
+
+  .cc-detail-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .cc-detail-sidebar {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* Numbered Key Takeaways */
+  .cc-takeaway-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--cc-radius-md);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+  }
+
+  .cc-takeaway-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 0.5rem;
+    background: var(--cc-accent-soft);
+    border: 1px solid var(--cc-accent-border);
+    color: var(--cc-accent-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  /* Clickable Chapters */
+  .cc-chapter-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--cc-radius-sm);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface-subtle);
+    color: var(--cc-text-primary);
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition:
+      border-color 180ms var(--cc-ease),
+      background-color 180ms var(--cc-ease);
+  }
+
+  .cc-chapter-row:hover {
+    border-color: var(--cc-accent-border);
+    background: var(--cc-bg-surface-elevated);
+  }
+
+  .cc-chapter-time {
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.375rem;
+    background: var(--cc-accent-soft);
+    color: var(--cc-accent-text);
+    font-size: 0.78125rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .cc-chapter-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .cc-chapter-arrow {
+    font-size: 0.75rem;
+    color: var(--cc-accent-text);
     flex-shrink: 0;
   }
 
@@ -352,7 +657,7 @@ const platformOverrides = data.platformLinks
   }
 
   .cc-resource-card:hover {
-    border-color: var(--cc-accent-primary);
+    border-color: var(--cc-accent-border);
     background: var(--cc-bg-surface);
   }
 
@@ -367,7 +672,37 @@ const platformOverrides = data.platformLinks
   }
 
   .cc-ep-nav-card:hover {
-    border-color: var(--cc-accent-primary);
+    border-color: var(--cc-accent-border);
     box-shadow: var(--cc-shadow-sm);
   }
 </style>
+
+<script>
+  import { playerStore } from '../../lib/playerStore';
+  import type { ActiveEpisodeSnapshot } from '../../lib/storage';
+
+  function bindChapterButtons(): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-chapter-jump]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') {
+        return;
+      }
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const rawEpisode = btn.dataset.chapterEpisode;
+        const seconds = Number(btn.dataset.chapterSeconds ?? '0');
+        if (!rawEpisode) {
+          return;
+        }
+        try {
+          const snapshot = JSON.parse(rawEpisode) as ActiveEpisodeSnapshot;
+          playerStore.playEpisodeAt(snapshot, Number.isFinite(seconds) ? seconds : 0, 'detail');
+        } catch {
+          // Ignore malformed chapter payload
+        }
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => bindChapterButtons());
+  bindChapterButtons();
+</script>

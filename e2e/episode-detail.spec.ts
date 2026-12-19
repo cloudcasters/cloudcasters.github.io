@@ -111,4 +111,26 @@ test.describe('Episode Detail (/episodios/[slug]/)', () => {
     await page.locator('[data-detail-audio-play]').click();
     await expect(page.locator('[data-player-dock]')).toBeVisible();
   });
+
+  test('renders numbered key takeaways and clickable chapter timestamps that activate PersistentPlayer', async ({
+    page,
+  }) => {
+    await page.route('https://cdn.cloudcasters.example/audio/*.mp3', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: silentMp3Bytes });
+    });
+
+    await page.goto('/episodios/ep-001-bem-vindo-ao-cloud-casters/');
+
+    await expect(page.locator('[data-takeaways-section] li')).toHaveCount(3);
+    const chapters = page.locator('[data-chapters-section] [data-chapter-jump]');
+    await expect(chapters).toHaveCount(4);
+
+    // Click chapter #2 -> activates PersistentPlayer for ep-001
+    await chapters.nth(1).click();
+    await expect(page.locator('[data-player-dock]')).toBeVisible();
+    const activeSlug = await page.evaluate(
+      () => window.__ccPlayerStore?.getSnapshot().activeEpisode?.slug,
+    );
+    expect(activeSlug).toBe('ep-001-bem-vindo-ao-cloud-casters');
+  });
 });

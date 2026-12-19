@@ -1,7 +1,7 @@
 ---
 import ConsentBanner from '../components/ConsentBanner';
 import { DEFAULT_LOCALE } from '../i18n/config';
-import { t } from '../i18n/utils';
+import { getPagePath, t } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const locale = DEFAULT_LOCALE;
@@ -12,24 +12,29 @@ const locale = DEFAULT_LOCALE;
   description={t(locale, 'privacy.intro')}
   locale={locale}
 >
-  <section class="cc-page-hero">
-    <div class="cc-container">
-      <h1 class="text-3xl font-extrabold sm:text-4xl">{t(locale, 'privacy.title')}</h1>
-      <p class="mt-3 max-w-2xl text-lg text-[var(--cc-text-secondary)]">
+  <section class="cc-hero-shell cc-privacy-hero">
+    <div class="cc-container-narrow text-center">
+      <nav aria-label="Breadcrumb" class="cc-breadcrumb">
+        <a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{t(locale, 'nav.privacy')}</span>
+      </nav>
+      <h1 class="mt-3 text-3xl font-semibold sm:text-5xl">{t(locale, 'privacy.title')}</h1>
+      <p class="mt-4 text-base text-[var(--cc-text-muted)] sm:text-lg">
         {t(locale, 'privacy.intro')}
       </p>
     </div>
   </section>
 
-  <section class="cc-container py-12">
-    <div class="mx-auto max-w-3xl space-y-6">
+  <section class="cc-container-narrow py-12">
+    <div class="space-y-6">
       <div class="cc-surface-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold">{t(locale, 'privacy.analyticsHeading')}</h2>
+        <h2 class="text-xl font-semibold">{t(locale, 'privacy.analyticsHeading')}</h2>
         <p class="mt-3 text-[var(--cc-text-secondary)]">{t(locale, 'privacy.analyticsBody')}</p>
       </div>
 
       <div class="cc-surface-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold">{t(locale, 'privacy.localStorageHeading')}</h2>
+        <h2 class="text-xl font-semibold">{t(locale, 'privacy.localStorageHeading')}</h2>
         <p class="mt-3 text-[var(--cc-text-secondary)]">
           {t(locale, 'privacy.localStorageBody')}
         </p>
@@ -47,8 +52,8 @@ const locale = DEFAULT_LOCALE;
         </ul>
       </div>
 
-      <div class="cc-surface-card p-6 sm:p-8" data-privacy-preferences-section>
-        <h2 class="text-xl font-bold">{t(locale, 'privacy.preferencesHeading')}</h2>
+      <div class="cc-focal-card p-6 sm:p-8" data-privacy-preferences-section>
+        <h2 class="text-xl font-semibold">{t(locale, 'privacy.preferencesHeading')}</h2>
         <div id="cc-privacy-consent-root" class="mt-4">
           <ConsentBanner client:load locale={locale} mode="inline" />
         </div>
@@ -58,9 +63,20 @@ const locale = DEFAULT_LOCALE;
 </BaseLayout>
 
 <style>
-  .cc-page-hero {
-    background: linear-gradient(180deg, var(--cc-bg-hero-start) 0%, var(--cc-bg-hero-end) 100%);
-    border-bottom: 1px solid var(--cc-border-subtle);
-    padding-block: 3rem 2.5rem;
+  .cc-privacy-hero {
+    padding-block: 3.75rem 3rem;
+  }
+
+  .cc-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-breadcrumb a {
+    color: var(--cc-accent-text);
+    text-decoration: none;
   }
 </style>

@@ -1,8 +1,10 @@
 ---
+import { Image } from 'astro:assets';
+import studioAbout from '../assets/images/studio-about.png';
 import SubscribeBar from '../components/SubscribeBar.astro';
 import { SITE, type HostProfile } from '../data/site';
 import { DEFAULT_LOCALE } from '../i18n/config';
-import { t } from '../i18n/utils';
+import { getPagePath, t } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const locale = DEFAULT_LOCALE;
@@ -10,72 +12,117 @@ const hosts: readonly HostProfile[] = SITE.hosts;
 ---
 
 <BaseLayout title={t(locale, 'about.title')} description={SITE.mission[locale]} locale={locale}>
-  <section class="cc-page-hero">
-    <div class="cc-container">
-      <p class="text-xs font-extrabold uppercase tracking-wider text-[var(--cc-accent-text)]">
-        {SITE.name}
-      </p>
-      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">{t(locale, 'about.title')}</h1>
-      <p class="mt-4 max-w-2xl text-lg text-[var(--cc-text-secondary)]">
-        {SITE.description[locale]}
-      </p>
+  {/* Centered Glowing Page Hero */}
+  <section class="cc-hero-shell cc-about-hero">
+    <div class="cc-container cc-about-hero-inner">
+      <nav aria-label="Breadcrumb" class="cc-breadcrumb">
+        <a href={getPagePath(locale, 'home')}>{t(locale, 'nav.home')}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{t(locale, 'nav.about')}</span>
+      </nav>
+      <h1 class="cc-about-h1">{t(locale, 'about.title')}</h1>
+      <p class="cc-about-lead">{SITE.description[locale]}</p>
     </div>
   </section>
 
-  <section class="cc-container py-12">
-    <div class="mx-auto max-w-4xl space-y-10">
-      <div class="cc-surface-card p-6 sm:p-8">
-        <h2 class="text-2xl font-extrabold">{t(locale, 'about.missionTitle')}</h2>
-        <p class="mt-3 text-base leading-relaxed text-[var(--cc-text-secondary)] sm:text-lg">
-          {SITE.mission[locale]}
-        </p>
+  {/* Origin Story Split */}
+  <section class="cc-section">
+    <div class="cc-container cc-story-grid">
+      <div class="cc-story-media">
+        <Image
+          src={studioAbout}
+          alt={t(locale, 'about.storyImageAlt')}
+          loading="eager"
+          class="cc-story-img"
+        />
       </div>
 
-      <section aria-labelledby="hosts-heading">
-        <h2 id="hosts-heading" class="text-2xl font-extrabold">{t(locale, 'about.hostsTitle')}</h2>
-        <div class="mt-5 grid gap-6 sm:grid-cols-2">
-          {
-            hosts.map((host) => (
-              <article class="cc-surface-card flex flex-col gap-4 p-6" data-host-card>
-                <div class="flex items-center gap-4">
-                  {host.avatarUrl ? (
-                    <img
-                      src={host.avatarUrl}
-                      alt={host.name}
-                      width="64"
-                      height="64"
-                      class="h-16 w-16 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div
-                      class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--cc-accent-soft)] text-xl font-extrabold text-[var(--cc-accent-text)]"
-                      aria-hidden="true"
-                      data-host-monogram
-                    >
-                      {host.initials}
-                    </div>
-                  )}
-                  <div>
-                    <h3 class="text-lg font-bold">{host.name}</h3>
-                    <p class="m-0 text-sm font-medium text-[var(--cc-accent-text)]">
-                      {host.role[locale]}
-                    </p>
-                  </div>
-                </div>
+      <div class="min-w-0">
+        <p class="cc-eyebrow">{t(locale, 'about.storyEyebrow')}</p>
+        <h2 class="mt-3 text-3xl font-semibold sm:text-4xl">
+          {t(locale, 'about.storyTitlePrefix')}{' '}
+          <span class="cc-accent-italic">{t(locale, 'about.storyTitleAccent')}</span>
+        </h2>
+        <div class="mt-5 space-y-4 text-[var(--cc-text-secondary)]">
+          {SITE.aboutStory[locale].map((paragraph) => <p class="m-0">{paragraph}</p>)}
+        </div>
+      </div>
+    </div>
+  </section>
 
-                <p class="m-0 text-sm leading-relaxed text-[var(--cc-text-secondary)]">
-                  {host.bio[locale]}
-                </p>
+  {/* Philosophy Pillars */}
+  <section class="cc-section cc-section-soft">
+    <div class="cc-container">
+      <div class="cc-about-head">
+        <p class="cc-eyebrow">{t(locale, 'about.philosophyEyebrow')}</p>
+        <h2 class="mt-3 text-3xl font-semibold sm:text-4xl">
+          {t(locale, 'about.philosophyTitlePrefix')}{' '}
+          <span class="cc-accent-italic">{t(locale, 'about.philosophyTitleAccent')}</span>
+        </h2>
+      </div>
+
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          SITE.philosophyPillars.map((pillar, idx) => (
+            <div class="cc-surface-card p-6">
+              <span class="cc-pillar-badge" aria-hidden="true">
+                0{idx + 1}
+              </span>
+              <h3 class="mt-4 text-base font-semibold">{pillar.title[locale]}</h3>
+              <p class="mt-2 m-0 text-sm text-[var(--cc-text-muted)]">
+                {pillar.description[locale]}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* Hosts Showcase */}
+  <section class="cc-section" aria-labelledby="hosts-heading">
+    <div class="cc-container">
+      <div class="cc-about-head">
+        <p class="cc-eyebrow">{t(locale, 'home.hostEyebrow')}</p>
+        <h2 id="hosts-heading" class="mt-3 text-3xl font-semibold sm:text-4xl">
+          {t(locale, 'about.hostsTitle')}
+        </h2>
+      </div>
+
+      <div class="mx-auto mt-10 grid max-w-4xl gap-6">
+        {
+          hosts.map((host) => (
+            <article class="cc-surface-card cc-about-host-card" data-host-card>
+              <div class="cc-about-host-avatar">
+                {host.avatarUrl ? (
+                  <img
+                    src={host.avatarUrl}
+                    alt={host.name}
+                    width="180"
+                    height="180"
+                    class="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div class="cc-about-monogram" aria-hidden="true" data-host-monogram>
+                    {host.initials}
+                  </div>
+                )}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="cc-eyebrow">{host.role[locale]}</p>
+                <h3 class="mt-2 text-2xl font-semibold">{host.name}</h3>
+                <p class="mt-3 m-0 text-[var(--cc-text-secondary)]">{host.bio[locale]}</p>
 
                 {host.socials.length > 0 && (
-                  <ul class="mt-auto flex flex-wrap gap-2 list-none p-0">
+                  <ul class="mt-5 flex flex-wrap gap-2.5 list-none p-0">
                     {host.socials.map((social) => (
                       <li>
                         <a
                           href={social.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex items-center rounded-full border border-[var(--cc-border-subtle)] bg-[var(--cc-bg-surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--cc-text-primary)] no-underline hover:border-[var(--cc-accent-primary)] hover:text-[var(--cc-accent-primary)]"
+                          class="cc-btn-secondary min-h-0 px-4 py-2 text-xs"
                         >
                           {social.label} ↗
                         </a>
@@ -83,23 +130,144 @@ const hosts: readonly HostProfile[] = SITE.hosts;
                     ))}
                   </ul>
                 )}
-              </article>
-            ))
-          }
-        </div>
-      </section>
-
-      <div class="cc-surface-card p-6 sm:p-8">
-        <SubscribeBar locale={locale} placement="footer" />
+              </div>
+            </article>
+          ))
+        }
       </div>
+    </div>
+  </section>
+
+  {/* Monochrome Listening Platforms Strip */}
+  <section class="cc-about-platforms">
+    <div class="cc-container">
+      <SubscribeBar locale={locale} placement="footer" variant="strip" />
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .cc-page-hero {
-    background: linear-gradient(180deg, var(--cc-bg-hero-start) 0%, var(--cc-bg-hero-end) 100%);
-    border-bottom: 1px solid var(--cc-border-subtle);
-    padding-block: 3rem 2.5rem;
+  .cc-about-hero {
+    padding-block: 3.75rem 3rem;
+  }
+
+  .cc-about-hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .cc-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-breadcrumb a {
+    color: var(--cc-accent-text);
+    text-decoration: none;
+  }
+
+  .cc-about-h1 {
+    margin: 0.85rem 0 0;
+    font-size: clamp(2.125rem, 5vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .cc-about-lead {
+    margin: 0.9rem 0 0;
+    max-width: 40rem;
+    font-size: 1.0625rem;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-story-grid {
+    display: grid;
+    gap: 2.25rem;
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .cc-story-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 3.25rem;
+    }
+  }
+
+  .cc-story-media {
+    border-radius: var(--cc-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--cc-border-subtle);
+    box-shadow: var(--cc-shadow-md);
+  }
+
+  .cc-story-img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .cc-about-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .cc-pillar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--cc-radius-sm);
+    background: var(--cc-accent-soft);
+    border: 1px solid var(--cc-accent-border);
+    color: var(--cc-accent-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .cc-about-host-card {
+    display: grid;
+    gap: 1.75rem;
+    padding: 1.75rem;
+    align-items: center;
+  }
+
+  @media (min-width: 640px) {
+    .cc-about-host-card {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      padding: 2rem;
+    }
+  }
+
+  .cc-about-host-avatar {
+    aspect-ratio: 1 / 1;
+    border-radius: var(--cc-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-focal);
+  }
+
+  .cc-about-monogram {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.75rem;
+    font-weight: 300;
+    color: var(--cc-accent-text);
+  }
+
+  .cc-about-platforms {
+    padding-block: 2.75rem;
+    border-top: 1px solid var(--cc-border-subtle);
   }
 </style>
