@@ -141,7 +141,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function parseThemeValue(raw: string | null): Theme {
-  return raw === 'dark' ? 'dark' : 'light';
+  return raw === 'light' ? 'light' : 'dark';
 }
 
 function parseConsentValue(raw: string | null): ConsentRecord | null {

@@ -38,23 +38,23 @@ describe('storage (src/lib/storage.ts)', () => {
   });
 
   describe('cc-theme', () => {
-    it('defaults to light when cc-theme is absent', () => {
-      expect(getTheme()).toBe('light');
+    it('defaults to dark when cc-theme is absent', () => {
+      expect(getTheme()).toBe('dark');
     });
 
-    it('persists and reads dark and light theme values', () => {
-      setTheme('dark');
-      expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBe('dark');
-      expect(getTheme()).toBe('dark');
-
+    it('persists and reads light and dark theme values', () => {
       setTheme('light');
       expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBe('light');
       expect(getTheme()).toBe('light');
+
+      setTheme('dark');
+      expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBe('dark');
+      expect(getTheme()).toBe('dark');
     });
 
-    it('falls back to light when cc-theme holds an invalid string', () => {
+    it('falls back to dark when cc-theme holds an invalid string', () => {
       window.localStorage.setItem(STORAGE_KEYS.theme, 'sepia');
-      expect(getTheme()).toBe('light');
+      expect(getTheme()).toBe('dark');
     });
   });
 
@@ -344,9 +344,9 @@ describe('storage (src/lib/storage.ts)', () => {
         throw new DOMException('Blocked', 'SecurityError');
       });
 
-      expect(getTheme()).toBe('light');
-      setTheme('dark');
       expect(getTheme()).toBe('dark');
+      setTheme('light');
+      expect(getTheme()).toBe('light');
 
       const consent = setConsent('granted', new Date('2026-12-19T10:00:00.000Z'));
       expect(getConsent()).toEqual(consent);
@@ -372,8 +372,8 @@ describe('storage (src/lib/storage.ts)', () => {
         throw new DOMException('Quota exceeded', 'QuotaExceededError');
       });
 
-      expect(() => setTheme('dark')).not.toThrow();
-      expect(getTheme()).toBe('dark');
+      expect(() => setTheme('light')).not.toThrow();
+      expect(getTheme()).toBe('light');
       expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();
 
       expect(() =>
@@ -407,9 +407,9 @@ describe('storage (src/lib/storage.ts)', () => {
       });
 
       try {
-        expect(getTheme()).toBe('light');
-        setTheme('dark');
         expect(getTheme()).toBe('dark');
+        setTheme('light');
+        expect(getTheme()).toBe('light');
       } finally {
         if (originalDescriptor) {
           Object.defineProperty(window, 'localStorage', originalDescriptor);
@@ -420,9 +420,9 @@ describe('storage (src/lib/storage.ts)', () => {
     it('returns safe defaults and no-op unsubscribers when window is undefined (SSR)', () => {
       vi.stubGlobal('window', undefined);
       try {
-        expect(getTheme()).toBe('light');
-        setTheme('dark');
         expect(getTheme()).toBe('dark');
+        setTheme('light');
+        expect(getTheme()).toBe('light');
         clearConsent();
         expect(getConsent()).toBeNull();
 
@@ -442,20 +442,22 @@ describe('storage (src/lib/storage.ts)', () => {
       const unsubscribe = subscribeThemeChange((theme) => received.push(theme));
 
       window.dispatchEvent(
-        new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: 'dark' }),
+        new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: 'light' }),
       );
       window.dispatchEvent(
         new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: 'invalid' }),
       );
-      window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated-key', newValue: 'dark' }));
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'unrelated-key', newValue: 'light' }),
+      );
       window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }));
 
       unsubscribe();
       window.dispatchEvent(
-        new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: 'dark' }),
+        new StorageEvent('storage', { key: STORAGE_KEYS.theme, newValue: 'light' }),
       );
 
-      expect(received).toEqual(['dark', 'light', 'light']);
+      expect(received).toEqual(['light', 'dark', 'dark']);
     });
 
     it('notifies consent subscribers on cc-consent storage events and stops after unsubscribe', () => {

@@ -40,7 +40,7 @@ const ga4MeasurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID ?? '').trim(
 ---
 
 <!doctype html>
-<html lang={LOCALE_BCP47[locale]} data-theme="light">
+<html lang={LOCALE_BCP47[locale]} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -61,13 +61,13 @@ const ga4MeasurementId = (import.meta.env.PUBLIC_GA4_MEASUREMENT_ID ?? '').trim(
     <script is:inline>
       (() => {
         const apply = (doc) => {
-          let theme = 'light';
+          let theme = 'dark';
           try {
-            if (window.localStorage.getItem('cc-theme') === 'dark') {
-              theme = 'dark';
+            if (window.localStorage.getItem('cc-theme') === 'light') {
+              theme = 'light';
             }
           } catch {
-            // Private browsing / restricted storage fallback: keep light default
+            // Private browsing / restricted storage fallback: keep dark default
           }
           doc.documentElement.dataset.theme = theme;
         };

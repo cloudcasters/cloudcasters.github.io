@@ -1,82 +1,11 @@
 /*
  * Cloud Casters Design Tokens
- * Cool Cloud Paper (Light-first default) + Obsidian Slate-Blue Studio (Dark mode).
+ * Obsidian Slate-Blue Studio (Dark-first default) + Cool Cloud Paper (Light mode).
  * Derived from the official Cloud Casters brand palette (#0C7598, #0198DB, #91D9F8).
  * Every text/surface pair targets WCAG 2.1 AA (>= 4.5:1 normal text, >= 3:1 large/UI).
  */
 
-:root,
-[data-theme='light'] {
-  color-scheme: light;
-
-  /* Surfaces (Cool Cloud Paper) */
-  --cc-bg-canvas: #f7fafc;
-  --cc-bg-surface: #ffffff;
-  --cc-bg-surface-subtle: #eef4f8;
-  --cc-bg-surface-elevated: #f2f7fa;
-  --cc-bg-hero-start: #f7fafc;
-  --cc-bg-hero-end: #eef4f8;
-  --cc-bg-player: rgba(247, 250, 252, 0.92);
-  --cc-bg-focal: linear-gradient(180deg, #edf8fe 0%, #ffffff 55%);
-  --cc-hero-glow: radial-gradient(
-    ellipse at center,
-    rgba(1, 152, 219, 0.18) 0%,
-    rgba(145, 217, 248, 0.14) 42%,
-    transparent 72%
-  );
-
-  /* Typography */
-  --cc-text-primary: #0f172a;
-  --cc-text-secondary: #334155;
-  --cc-text-muted: #475569;
-  --cc-text-dim: #5b6878;
-  --cc-text-on-accent: #ffffff;
-
-  /* Borders & Dividers */
-  --cc-border-subtle: #dce6ee;
-  --cc-border-strong: #bfd0de;
-  --cc-accent-border: rgba(12, 117, 152, 0.28);
-
-  /* Brand & Studio Accents (Ocean Teal / Cerulean / Ice Sky) */
-  --cc-accent-primary: #0c7598;
-  --cc-accent-primary-hover: #095f7d;
-  --cc-accent-text: #095f7d;
-  --cc-accent-glow: #0198db;
-  --cc-accent-soft: rgba(1, 152, 219, 0.1);
-  --cc-accent-wave: #0c7598;
-  --cc-accent-wave-soft: rgba(1, 152, 219, 0.12);
-  --cc-accent-sky: #0198db;
-  --cc-grad-accent: linear-gradient(90deg, #095f7d 0%, #0c7598 50%, #036ea3 100%);
-  --cc-grad-btn: linear-gradient(180deg, #0c7598 0%, #095f7d 100%);
-  --cc-btn-fallback: #0c7598;
-
-  /* Selection */
-  --cc-selection-bg: #91d9f8;
-  --cc-selection-text: #0f172a;
-
-  /* High-Contrast Chrome CTA */
-  --cc-contrast-bg: #0f172a;
-  --cc-contrast-bg-hover: #1e293b;
-  --cc-contrast-text: #ffffff;
-
-  /* Semantic Status */
-  --cc-status-error: #b91c1c;
-  --cc-status-error-bg: #fef2f2;
-  --cc-status-error-solid: #b91c1c;
-  --cc-status-success: #15803d;
-  --cc-status-success-bg: #f0fdf4;
-
-  /* Shadows */
-  --cc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --cc-shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
-  --cc-shadow-btn:
-    0 10px 26px -10px rgba(12, 117, 152, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --cc-shadow-focal: 0 24px 60px -32px rgba(12, 117, 152, 0.2);
-  --cc-shadow-player: 0 -8px 30px rgba(15, 23, 42, 0.1);
-
-  /* Focus */
-  --cc-focus-ring: #0c7598;
-
+:root {
   /* Layout & Radii */
   --cc-radius-sm: 0.625rem;
   --cc-radius-md: 0.875rem;
@@ -100,6 +29,7 @@
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root,
 [data-theme='dark'] {
   color-scheme: dark;
 
@@ -170,6 +100,78 @@
 
   /* Focus */
   --cc-focus-ring: #91d9f8;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces (Cool Cloud Paper) */
+  --cc-bg-canvas: #f7fafc;
+  --cc-bg-surface: #ffffff;
+  --cc-bg-surface-subtle: #eef4f8;
+  --cc-bg-surface-elevated: #f2f7fa;
+  --cc-bg-hero-start: #f7fafc;
+  --cc-bg-hero-end: #eef4f8;
+  --cc-bg-player: rgba(247, 250, 252, 0.92);
+  --cc-bg-focal: linear-gradient(180deg, #edf8fe 0%, #ffffff 55%);
+  --cc-hero-glow: radial-gradient(
+    ellipse at center,
+    rgba(1, 152, 219, 0.18) 0%,
+    rgba(145, 217, 248, 0.14) 42%,
+    transparent 72%
+  );
+
+  /* Typography */
+  --cc-text-primary: #0f172a;
+  --cc-text-secondary: #334155;
+  --cc-text-muted: #475569;
+  --cc-text-dim: #5b6878;
+  --cc-text-on-accent: #ffffff;
+
+  /* Borders & Dividers */
+  --cc-border-subtle: #dce6ee;
+  --cc-border-strong: #bfd0de;
+  --cc-accent-border: rgba(12, 117, 152, 0.28);
+
+  /* Brand & Studio Accents (Ocean Teal / Cerulean / Ice Sky) */
+  --cc-accent-primary: #0c7598;
+  --cc-accent-primary-hover: #095f7d;
+  --cc-accent-text: #095f7d;
+  --cc-accent-glow: #0198db;
+  --cc-accent-soft: rgba(1, 152, 219, 0.1);
+  --cc-accent-wave: #0c7598;
+  --cc-accent-wave-soft: rgba(1, 152, 219, 0.12);
+  --cc-accent-sky: #0198db;
+  --cc-grad-accent: linear-gradient(90deg, #095f7d 0%, #0c7598 50%, #036ea3 100%);
+  --cc-grad-btn: linear-gradient(180deg, #0c7598 0%, #095f7d 100%);
+  --cc-btn-fallback: #0c7598;
+
+  /* Selection */
+  --cc-selection-bg: #91d9f8;
+  --cc-selection-text: #0f172a;
+
+  /* High-Contrast Chrome CTA */
+  --cc-contrast-bg: #0f172a;
+  --cc-contrast-bg-hover: #1e293b;
+  --cc-contrast-text: #ffffff;
+
+  /* Semantic Status */
+  --cc-status-error: #b91c1c;
+  --cc-status-error-bg: #fef2f2;
+  --cc-status-error-solid: #b91c1c;
+  --cc-status-success: #15803d;
+  --cc-status-success-bg: #f0fdf4;
+
+  /* Shadows */
+  --cc-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --cc-shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --cc-shadow-btn:
+    0 10px 26px -10px rgba(12, 117, 152, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --cc-shadow-focal: 0 24px 60px -32px rgba(12, 117, 152, 0.2);
+  --cc-shadow-player: 0 -8px 30px rgba(15, 23, 42, 0.1);
+
+  /* Focus */
+  --cc-focus-ring: #0c7598;
 }
 
 @media (max-width: 960px) {

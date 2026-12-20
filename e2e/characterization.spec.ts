@@ -29,7 +29,7 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
       expect(response?.status()).toBe(route.expectedStatus);
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
       // Canonical URL and RSS alternate link
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
