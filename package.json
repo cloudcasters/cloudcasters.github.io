@@ -11,8 +11,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format:check": "prettier --check .",
-    "import:episodes": "tsx scripts/import-episodes.ts",
-    "import:episodes:dry": "tsx scripts/import-episodes.ts --dry-run",
+    "seed:episodes": "tsx scripts/seed-episodes.ts",
+    "seed:episodes:dry": "tsx scripts/seed-episodes.ts --dry-run",
+    "verify:audio": "tsx scripts/verify-audio-metadata.ts",
     "test:unit": "vitest run",
     "test:unit:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
@@ -44,6 +45,7 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.1",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
   }
 }

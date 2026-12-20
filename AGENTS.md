@@ -24,30 +24,31 @@ src/
 ├── i18n/                      # `config.ts`, `utils.ts` (`t()`, paths/dates/durations), `pt-br.ts`, `en.ts`
 ├── layouts/BaseLayout.astro   # HTML shell, favicons, no-FOUC theme script, LGPD Consent Mode v2, ClientRouter, persistent islands
 ├── components/                # `.astro` UI + 3 Preact islands (`PersistentPlayer`, `MediaToggle`, `ConsentBanner`)
-├── lib/                       # `storage.ts`, `playerStore.ts`, `analytics.ts`, `seo.ts`, `duration.ts`
-├── pages/                     # `/`, `/episodios/`, `/episodios/[slug]/`, `/sobre/`, `/privacidade/`, `/404`
+├── lib/                       # `storage.ts`, `playerStore.ts`, `analytics.ts`, `seo.ts`, `rss.ts`, `duration.ts`
+├── pages/                     # `/`, `/episodios/`, `/episodios/[slug]/`, `/sobre/`, `/privacidade/`, `/404`, `/rss.xml`, `/rss/[category].xml`, `/chapters/[slug].json`
 └── styles/                    # `tokens.css` (Cool Cloud Paper light / Obsidian Slate-Blue dark), `global.css` (Tailwind + `.cc-*`)
-public/                        # Unprocessed static assets (`favicon.svg`, `favicon-32x32.png`, `apple-touch-icon.png`, `images/podcast-cover.{png,svg}`)
-scripts/import-episodes.ts     # Non-destructive RSS + YouTube -> MDX scaffolder
+public/                        # Unprocessed static assets (`favicon*`, `apple-touch-icon.png`, `images/podcast-cover.{png,svg}`, `images/podcast-cover-rss.png`)
+scripts/                       # `seed-episodes.ts` (Spotify + R2 / manifest -> MDX), `verify-audio-metadata.ts` (HTTP HEAD), `audio-head.ts`
 tests/                         # Vitest unit (`tests/unit/`) & script (`tests/scripts/`) tests + `setup.ts`
-e2e/                           # Playwright E2E, characterization, theme, and WCAG 2.1 AA specs (`e2e/fixtures/silent.mp3`)
+e2e/                           # Playwright E2E, characterization, RSS, theme, and WCAG 2.1 AA specs (`e2e/helpers/catalog.ts`, `e2e/fixtures/silent.mp3`)
 docs/                          # `SPEC.md`, `PLAN.md`, `WEBSITE.md`, `intents/`, `specs/` (load only relevant sections)
-.github/workflows/             # `ci.yml`, `deploy.yml` (GitHub Pages), `sync-episodes.yml` (weekly RSS -> PR)
+.github/workflows/             # `ci.yml`, `deploy.yml` (GitHub Pages)
 ```
 
 ## Commands
 
-| Task                     | Command                                                         |
-| ------------------------ | --------------------------------------------------------------- |
-| Dev server               | `npm run dev`                                                   |
-| Static build / preview   | `npm run build` / `npm run preview`                             |
-| Typecheck (Astro + TS)   | `npm run check`                                                 |
-| Lint / auto-fix          | `npm run lint` / `npm run lint:fix`                             |
-| Format check             | `npm run format:check`                                          |
-| Unit + script tests      | `npm run test:unit` (`npm run test:unit:coverage` for coverage) |
-| E2E + WCAG AA tests      | `npm run build && npm run test:e2e`                             |
-| Full CI-equivalent suite | `npm run format:check && npm run test:all`                      |
-| Import episodes from RSS | `npm run import:episodes:dry` / `npm run import:episodes`       |
+| Task                       | Command                                                         |
+| -------------------------- | --------------------------------------------------------------- |
+| Dev server                 | `npm run dev`                                                   |
+| Static build / preview     | `npm run build` / `npm run preview`                             |
+| Typecheck (Astro + TS)     | `npm run check`                                                 |
+| Lint / auto-fix            | `npm run lint` / `npm run lint:fix`                             |
+| Format check               | `npm run format:check`                                          |
+| Unit + script tests        | `npm run test:unit` (`npm run test:unit:coverage` for coverage) |
+| E2E + WCAG AA tests        | `npm run build && npm run test:e2e`                             |
+| Full CI-equivalent suite   | `npm run format:check && npm run test:all`                      |
+| Seed episodes (R2/Spotify) | `npm run seed:episodes:dry` / `npm run seed:episodes`           |
+| Verify R2 audio metadata   | `npm run verify:audio` (`-- --update` to sync frontmatter)      |
 
 ## Conventions & Patterns
 
@@ -112,8 +113,8 @@ Example pattern — delegated play trigger + View Transition-safe Astro script:
 7. **LGPD Consent Mode v2 is default-denied**: `BaseLayout.astro` sets `analytics_storage: 'denied'` before loading GA4 (`PUBLIC_GA4_MEASUREMENT_ID`). Never default consent to granted or hardcode a measurement ID. `ConsentBanner` renders in both `mode="banner"` (`BaseLayout.astro`) and `mode="inline"` (`/privacidade/`).
 8. **Episode-scoped `MediaToggle` & lazy YouTube**: `MediaToggle.tsx` isolates inline playback to its own episode, mounts `youtube-nocookie.com` lazily only on the Video tab, and mutually pauses audio/video via `playerStore.notifyVideoStarted()` / `playerStore.onAudioStarted()`. Audio-only episodes omit the tablist and render `[data-audio-only-card]` + `[data-detail-audio-play]`.
 9. **Shared singletons in unit tests**: `tests/setup.ts` polyfills `localStorage` for Node 25+. Reset singletons in `beforeEach` (`localStorage.clear()`, `resetMemoryStorageFallback()`, `playerStore.close()`, `resetAnalyticsForTests()`, `resetYoutubeApiLoaderForTests()`).
-10. **Schema limits, JSON-LD escaping & non-destructive RSS sync**: `src/content/schema.ts` caps `takeaways` (20), `chapters` (100, clock-validated via `isValidClockDuration`), and `guests` (10), and rejects protocol-relative `//` URLs. `SeoHead.astro` escapes `<` as `\u003c` in JSON-LD. `scripts/import-episodes.ts` skips existing slugs/episode numbers so manual show notes aren't overwritten.
-11. **Domain config split**: `CNAME` is `cloudcasters.org`, while `astro.config.mjs` (`site`) and `src/data/site.ts` (`SITE.siteUrl`) currently use `https://cloudcasters.github.io`. Keep canonical, sitemap, and JSON-LD URLs in sync if changing domains.
+10. **Schema limits, JSON-LD escaping & offline-safe RSS**: `src/content/schema.ts` caps `takeaways` (20), `chapters` (100, clock-validated), `guests` (10), and `audioLength` (required `1..1 GiB` on published, optional on `draft: true`), and rejects whitespace or protocol-relative `//` URLs. `SeoHead.astro` escapes `<` as `\u003c` in JSON-LD. `src/lib/rss.ts` strips XML 1.0 illegal control chars via char-code loop (ESLint `no-control-regex`-safe) and rejects duplicate `guid`/`audioUrl` at build time.
+11. **Canonical domain & artwork separation**: Canonical URLs across `astro.config.mjs`, `src/data/site.ts`, `public/robots.txt`, JSON-LD, and RSS feeds are unified on `https://cloudcasters.org`. Keep `public/images/podcast-cover.png` at `800×800` for web thumbnails/OG and `public/images/podcast-cover-rss.png` at `1400×1400` opaque RGB PNG for `<itunes:image>`.
 
 ## Boundaries
 

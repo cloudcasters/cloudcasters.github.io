@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { XMLParser } from 'fast-xml-parser';
+import { loadPtBrCatalog } from './helpers/catalog';
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
 });
+
+const catalog = loadPtBrCatalog();
 
 test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
   test('serves valid master RSS 2.0 + Apple + Podcasting 2.0 XML at /rss.xml', async ({
@@ -61,7 +64,8 @@ test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
   test('serves valid Podcasting 2.0 JSON Chapters 1.2.0 for episodes with chapters', async ({
     request,
   }) => {
-    const resp = await request.get('/chapters/ep-001-bem-vindo-ao-cloud-casters.json');
+    expect(catalog.withChapters).toBeDefined();
+    const resp = await request.get(`/chapters/${catalog.withChapters!.slug}.json`);
     expect(resp.status()).toBe(200);
     expect(resp.headers()['content-type'] ?? '').toMatch(/json/i);
 
