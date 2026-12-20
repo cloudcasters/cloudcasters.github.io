@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:4321',
+    baseURL: 'http://localhost:4322',
     trace: 'on-first-retry',
   },
   projects: [
@@ -21,8 +21,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview -- --port 4321 --host localhost',
-    url: 'http://localhost:4321',
+    command: 'npm run preview -- --port 4322 --host localhost',
+    url: 'http://localhost:4322',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

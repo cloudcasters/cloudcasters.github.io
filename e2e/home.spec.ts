@@ -1,44 +1,36 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { loadPtBrCatalog, stubR2Audio } from './helpers/catalog';
 
-const silentMp3Bytes = readFileSync(resolve(process.cwd(), 'e2e/fixtures/silent.mp3'));
+const catalog = loadPtBrCatalog();
 
 test.describe('Home page (/)', () => {
   test('showcases latest published episode in hero, hides drafts, and starts PersistentPlayer from quick-play', async ({
     page,
   }) => {
-    await page.route('https://cdn.cloudcasters.example/audio/*.mp3', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'audio/mpeg',
-        body: silentMp3Bytes,
-      });
-    });
-
+    await stubR2Audio(page);
     await page.goto('/');
 
-    // Hero shows latest non-draft episode (#2), not draft (#3)
+    // Hero shows latest non-draft episode, never draft sentinel
     const featured = page.locator('[data-hero-featured]');
-    await expect(featured).toContainText('Episódio #2');
-    await expect(featured).toContainText('Arquitetura Cloud-Native na Prática');
-    await expect(page.locator('body')).not.toContainText('Rascunho: Observabilidade');
+    await expect(featured).toContainText(`Episódio #${catalog.latest.data.episodeNumber}`);
+    await expect(featured).toContainText(catalog.latest.data.title);
+    for (const draft of catalog.drafts) {
+      await expect(page.locator('body')).not.toContainText(draft.data.title);
+    }
 
     // Subscribe platform bar renders tracked links
     await expect(page.locator('[data-track-subscribe="spotify"]')).toBeVisible();
     await expect(page.locator('[data-track-subscribe="youtube"]')).toBeVisible();
     await expect(page.locator('[data-track-subscribe="rss"]')).toBeVisible();
 
-    // Recent episodes grid includes episode #1
+    // Recent episodes grid includes second-most-recent episode within top 5
     const recent = page.locator('[data-recent-episodes]');
-    await expect(recent).toContainText('Bem-vindo ao Cloud Casters');
+    await expect(recent).toContainText(catalog.secondRecent.data.title);
 
     // Clicking hero quick-play activates PersistentPlayer
     await page.locator('[data-hero-play]').click();
     await expect(page.locator('[data-player-dock]')).toBeVisible();
-    await expect(page.locator('[data-player-dock]')).toContainText(
-      'Arquitetura Cloud-Native na Prática',
-    );
+    await expect(page.locator('[data-player-dock]')).toContainText(catalog.latest.data.title);
   });
 
   test('renders Topics Bento and exclusive native FAQ accordion (<details name="cc-faq">)', async ({

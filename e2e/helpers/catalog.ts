@@ -1,8 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { Page } from '@playwright/test';
 import { parse as parseYaml } from 'yaml';
 import { episodeSchema, type EpisodeFrontmatter } from '../../src/content/schema';
+import { SITE } from '../../src/data/site';
 import { compareEpisodesNewestFirst } from '../../src/lib/rss';
+
+const silentMp3Bytes = readFileSync(resolve(process.cwd(), 'e2e/fixtures/silent.mp3'));
 
 export interface CatalogEpisode {
   slug: string;
@@ -10,15 +14,29 @@ export interface CatalogEpisode {
   data: EpisodeFrontmatter;
 }
 
+export async function stubR2Audio(page: Page): Promise<void> {
+  const mediaPrefix = `${SITE.mediaBaseUrl.replace(/\/+$/, '')}/**`;
+  await page.route(mediaPrefix, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'audio/mpeg',
+      body: silentMp3Bytes,
+    });
+  });
+}
+
 export function loadPtBrCatalog(): {
   published: CatalogEpisode[];
   drafts: CatalogEpisode[];
   latest: CatalogEpisode;
-  secondRecent: CatalogEpisode | undefined;
+  secondRecent: CatalogEpisode;
   oldest: CatalogEpisode;
   videoEpisode: CatalogEpisode | undefined;
-  audioOnlyEpisode: CatalogEpisode | undefined;
-  withChapters: CatalogEpisode | undefined;
+  audioOnlyEpisode: CatalogEpisode;
+  withChapters: CatalogEpisode;
+  withResources: CatalogEpisode;
+  xpEpisode: CatalogEpisode;
+  finopsEpisodes: CatalogEpisode[];
   categories: string[];
 } {
   const dir = resolve(process.cwd(), 'src/content/episodes/pt-br');
@@ -46,19 +64,37 @@ export function loadPtBrCatalog(): {
   const drafts = all.filter((ep) => ep.data.draft);
 
   const latest = published[0];
-  if (!latest) {
-    throw new Error('Expected at least one published pt-br episode in src/content/episodes/pt-br');
+  const secondRecent = published[1];
+  const oldest = published[published.length - 1];
+  const audioOnlyEpisode = published.find((ep) => !ep.data.youtubeId);
+  const withChapters = published.find((ep) => ep.data.chapters.length > 0);
+  const withResources = published.find((ep) => ep.data.resources.length > 0);
+  const xpEpisode = published.find((ep) => ep.data.category === 'xp');
+
+  if (
+    !latest ||
+    !secondRecent ||
+    !oldest ||
+    !audioOnlyEpisode ||
+    !withChapters ||
+    !withResources ||
+    !xpEpisode
+  ) {
+    throw new Error('Catalog missing required published episodes for E2E coverage');
   }
 
   return {
     published,
     drafts,
     latest,
-    secondRecent: published[1],
-    oldest: published[published.length - 1]!,
+    secondRecent,
+    oldest,
     videoEpisode: published.find((ep) => Boolean(ep.data.youtubeId)),
-    audioOnlyEpisode: published.find((ep) => !ep.data.youtubeId),
-    withChapters: published.find((ep) => ep.data.chapters.length > 0),
+    audioOnlyEpisode,
+    withChapters,
+    withResources,
+    xpEpisode,
+    finopsEpisodes: published.filter((ep) => ep.data.tags.includes('finops')),
     categories: Array.from(new Set(published.map((ep) => ep.data.category))).sort(),
   };
 }

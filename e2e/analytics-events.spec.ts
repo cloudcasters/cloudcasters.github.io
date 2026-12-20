@@ -1,16 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { loadPtBrCatalog, stubR2Audio } from './helpers/catalog';
 
-const silentMp3Bytes = readFileSync(resolve(process.cwd(), 'e2e/fixtures/silent.mp3'));
+const catalog = loadPtBrCatalog();
 
 test.describe('Custom GA4 Telemetry Events', () => {
-  test('fires audio, video, subscribe, resource, and theme events into window.dataLayer', async ({
+  test('fires audio, subscribe, resource, and theme events (plus video events when youtubeId is present) into window.dataLayer', async ({
     page,
   }) => {
-    await page.route('https://cdn.cloudcasters.example/audio/*.mp3', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: silentMp3Bytes });
-    });
+    await stubR2Audio(page);
     await page.route('https://www.youtube-nocookie.com/embed/*', async (route) => {
       await route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' });
     });
@@ -35,7 +32,8 @@ test.describe('Custom GA4 Telemetry Events', () => {
       });
     });
 
-    await page.goto('/episodios/ep-001-bem-vindo-ao-cloud-casters/');
+    const targetEp = catalog.videoEpisode ?? catalog.withResources;
+    await page.goto(targetEp.path);
 
     // Prevent external navigation when clicking outbound links
     await page.evaluate(() => {
@@ -59,20 +57,26 @@ test.describe('Custom GA4 Telemetry Events', () => {
     await page.locator('[data-track-resource]').first().click();
 
     // 4. Audio play + speed change + pause
-    await page.locator('[data-media-audio-play]').click();
+    const playSelector = targetEp.data.youtubeId
+      ? '[data-media-audio-play]'
+      : '[data-detail-audio-play]';
+    await page.locator(playSelector).click();
     await expect(page.locator('[data-player-dock]')).toBeVisible();
     await page.locator('[data-player-speed]').click();
     await page.locator('[data-player-play-toggle]').click();
 
-    // 5. Media mode toggle + YouTube watch start + completion (100%)
-    await page.locator('[data-media-tab="video"]').click();
-    await page.waitForFunction(
-      () => typeof (window as unknown as { __ytFirePlay?: () => void }).__ytFirePlay === 'function',
-    );
-    await page.evaluate(() => {
-      (window as unknown as { __ytFirePlay?: () => void }).__ytFirePlay?.();
-      (window as unknown as { __ytFireEnd?: () => void }).__ytFireEnd?.();
-    });
+    // 5. Media mode toggle + YouTube watch events when a video episode is present
+    if (targetEp.data.youtubeId) {
+      await page.locator('[data-media-tab="video"]').click();
+      await page.waitForFunction(
+        () =>
+          typeof (window as unknown as { __ytFirePlay?: () => void }).__ytFirePlay === 'function',
+      );
+      await page.evaluate(() => {
+        (window as unknown as { __ytFirePlay?: () => void }).__ytFirePlay?.();
+        (window as unknown as { __ytFireEnd?: () => void }).__ytFireEnd?.();
+      });
+    }
 
     const recordedEvents = await page.evaluate(() =>
       (window.dataLayer ?? [])
@@ -88,8 +92,10 @@ test.describe('Custom GA4 Telemetry Events', () => {
     expect(names).toContain('audio_play');
     expect(names).toContain('audio_speed_change');
     expect(names).toContain('audio_pause');
-    expect(names).toContain('media_mode_toggle');
-    expect(names).toContain('video_watch_start');
-    expect(names).toContain('video_watch_progress');
+    if (targetEp.data.youtubeId) {
+      expect(names).toContain('media_mode_toggle');
+      expect(names).toContain('video_watch_start');
+      expect(names).toContain('video_watch_progress');
+    }
   });
 });

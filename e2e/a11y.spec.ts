@@ -1,14 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { loadPtBrCatalog, stubR2Audio } from './helpers/catalog';
 
-const silentMp3Bytes = readFileSync(resolve(process.cwd(), 'e2e/fixtures/silent.mp3'));
+const catalog = loadPtBrCatalog();
 
 const ROUTES = [
   { name: 'Home', path: '/' },
   { name: 'Episodes Archive', path: '/episodios/' },
-  { name: 'Episode Detail', path: '/episodios/ep-001-bem-vindo-ao-cloud-casters/' },
+  { name: 'Episode Detail (Latest)', path: catalog.latest.path },
+  { name: 'Episode Detail (XP)', path: catalog.xpEpisode.path },
   { name: 'About', path: '/sobre/' },
   { name: 'Privacy', path: '/privacidade/' },
   { name: '404', path: '/404' },
@@ -45,12 +45,10 @@ test.describe('WCAG 2.1 AA Accessibility (Light & Dark themes)', () => {
     }
   }
 
-  test('supports keyboard-only operation of ConsentBanner, PersistentPlayer, and MediaToggle', async ({
+  test('supports keyboard-only operation of ConsentBanner and PersistentPlayer (plus MediaToggle when present)', async ({
     page,
   }) => {
-    await page.route('https://cdn.cloudcasters.example/audio/*.mp3', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: silentMp3Bytes });
-    });
+    await stubR2Audio(page);
     await page.route('https://www.youtube-nocookie.com/embed/*', async (route) => {
       await route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' });
     });
@@ -58,7 +56,8 @@ test.describe('WCAG 2.1 AA Accessibility (Light & Dark themes)', () => {
       await route.abort();
     });
 
-    await page.goto('/episodios/ep-001-bem-vindo-ao-cloud-casters/');
+    const targetEp = catalog.videoEpisode ?? catalog.latest;
+    await page.goto(targetEp.path);
 
     // 1. Accept LGPD ConsentBanner via keyboard
     const acceptBtn = page.locator('[data-banner-accept]');
@@ -67,13 +66,16 @@ test.describe('WCAG 2.1 AA Accessibility (Light & Dark themes)', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-consent-banner]')).toHaveCount(0);
 
-    // 2. Start episode playback via keyboard on MediaToggle Audio button
-    const playBtn = page.locator('[data-media-audio-play]');
+    // 2. Start episode playback via keyboard
+    const playSelector = catalog.videoEpisode
+      ? '[data-media-audio-play]'
+      : '[data-detail-audio-play]';
+    const playBtn = page.locator(playSelector);
     await playBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-player-dock]')).toBeVisible();
 
-    // 3. Operate PersistentPlayer pause & speed controls via keyboard
+    // 3. Operate PersistentPlayer speed & pause controls via keyboard
     const dockSpeed = page.locator('[data-player-speed]');
     await dockSpeed.focus();
     await page.keyboard.press('Space');
@@ -87,14 +89,16 @@ test.describe('WCAG 2.1 AA Accessibility (Light & Dark themes)', () => {
     );
     expect(isPlayingAfterPause).toBe(false);
 
-    // 4. Switch MediaToggle tabs via keyboard ArrowRight / ArrowLeft
-    const audioTab = page.locator('[data-media-tab="audio"]');
-    const videoTab = page.locator('[data-media-tab="video"]');
-    await audioTab.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(videoTab).toHaveAttribute('aria-selected', 'true');
+    // 4. Switch MediaToggle tabs via keyboard when a video episode is present
+    if (catalog.videoEpisode) {
+      const audioTab = page.locator('[data-media-tab="audio"]');
+      const videoTab = page.locator('[data-media-tab="video"]');
+      await audioTab.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(videoTab).toHaveAttribute('aria-selected', 'true');
 
-    await page.keyboard.press('ArrowLeft');
-    await expect(audioTab).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowLeft');
+      await expect(audioTab).toHaveAttribute('aria-selected', 'true');
+    }
   });
 });

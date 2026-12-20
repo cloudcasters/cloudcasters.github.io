@@ -99,13 +99,13 @@ export const SITE = {
     xp: {
       slug: 'xp',
       name: {
-        'pt-br': 'Cloud Casters XP',
-        en: 'Cloud Casters XP',
+        'pt-br': 'Cloud Casters & XP',
+        en: 'Cloud Casters & XP',
       },
       description: {
         'pt-br':
-          'Episódios Cloud Casters XP: carreira em tecnologia, profissões, bastidores de times e conversas sem pauta.',
-        en: 'Cloud Casters XP episodes: tech careers, engineering roles, team stories, and unscripted conversations.',
+          'Série especial Cloud Casters em parceria com a XP Inc. sobre engenharia, produtos financeiros, dados, SRE, design systems e arquitetura em escala.',
+        en: 'Cloud Casters & XP special series covering engineering, financial products, data platforms, SRE, design systems, and cloud architecture at scale.',
       },
     },
   } satisfies Record<string, PodcastCategoryConfig>,

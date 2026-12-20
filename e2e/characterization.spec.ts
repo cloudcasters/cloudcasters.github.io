@@ -1,19 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { loadPtBrCatalog } from './helpers/catalog';
 
-/**
- * Characterization tests pinning current route contracts, strict-mode DOM hooks,
- * metadata invariants, and viewport overflow limits before the UI revamp.
- */
+const catalog = loadPtBrCatalog();
+
 const CORE_ROUTES = [
   { path: '/', expectedStatus: 200, jsonLdType: 'PodcastSeries' },
   { path: '/episodios/', expectedStatus: 200, jsonLdType: 'PodcastSeries' },
   {
-    path: '/episodios/ep-001-bem-vindo-ao-cloud-casters/',
+    path: catalog.latest.path,
     expectedStatus: 200,
     jsonLdType: 'PodcastEpisode',
   },
   {
-    path: '/episodios/ep-002-arquitetura-cloud-native/',
+    path: catalog.xpEpisode.path,
     expectedStatus: 200,
     jsonLdType: 'PodcastEpisode',
   },
@@ -180,8 +179,7 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
 
     expect((await request.get('/rss.xml')).status()).toBe(200);
     expect((await request.get('/rss/cloudcasters.xml')).status()).toBe(200);
-    expect((await request.get('/chapters/ep-001-bem-vindo-ao-cloud-casters.json')).status()).toBe(
-      200,
-    );
+    expect((await request.get('/rss/xp.xml')).status()).toBe(200);
+    expect((await request.get(`/chapters/${catalog.withChapters.slug}.json`)).status()).toBe(200);
   });
 });

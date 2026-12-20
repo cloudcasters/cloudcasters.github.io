@@ -10,7 +10,7 @@ const xmlParser = new XMLParser({
 const catalog = loadPtBrCatalog();
 
 test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
-  test('serves valid master RSS 2.0 + Apple + Podcasting 2.0 XML at /rss.xml', async ({
+  test('serves valid master RSS 2.0 + Apple + Podcasting 2.0 XML at /rss.xml with all 50 published episodes and zero drafts', async ({
     request,
   }) => {
     const response = await request.get('/rss.xml');
@@ -21,6 +21,9 @@ test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).not.toContain('itunes:summary');
     expect(xml).toContain('<itunes:category text="Technology" />');
+    for (const draft of catalog.drafts) {
+      expect(xml).not.toContain(draft.data.title);
+    }
 
     const parsed = xmlParser.parse(xml);
     const channel = parsed.rss.channel;
@@ -35,27 +38,34 @@ test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
     expect(channel['podcast:guid']).toMatch(/^[0-9a-f-]{36}$/);
 
     const items = Array.isArray(channel.item) ? channel.item : [channel.item];
-    expect(items.length).toBeGreaterThanOrEqual(2);
+    expect(items).toHaveLength(catalog.published.length);
     for (const item of items) {
       expect(item.guid['@_isPermaLink']).toBe('false');
       expect(Number(item.enclosure['@_length'])).toBeGreaterThan(0);
-      expect(item.enclosure['@_url']).toMatch(/^https:\/\//);
+      expect(item.enclosure['@_url']).toMatch(
+        /^https:\/\/pub-7ed25cc5e9064788bdd225755fb863d9\.r2\.dev\//,
+      );
     }
   });
 
-  test('serves scoped per-category RSS feeds at /rss/cloudcasters.xml and /rss/xp.xml and 404 for unknown categories', async ({
+  test('serves scoped per-category RSS feeds at /rss/cloudcasters.xml (42) and /rss/xp.xml (8) and 404 for unknown categories', async ({
     request,
   }) => {
+    const ccExpected = catalog.published.filter((e) => e.data.category === 'cloudcasters').length;
+    const xpExpected = catalog.published.filter((e) => e.data.category === 'xp').length;
+
     const ccResp = await request.get('/rss/cloudcasters.xml');
     expect(ccResp.status()).toBe(200);
     const ccChannel = xmlParser.parse(await ccResp.text()).rss.channel;
     expect(ccChannel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss/cloudcasters.xml');
+    expect(ccChannel.item).toHaveLength(ccExpected);
 
     const xpResp = await request.get('/rss/xp.xml');
     expect(xpResp.status()).toBe(200);
     const xpChannel = xmlParser.parse(await xpResp.text()).rss.channel;
-    expect(xpChannel.title).toBe('Cloud Casters XP');
+    expect(xpChannel.title).toBe('Cloud Casters & XP');
     expect(xpChannel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss/xp.xml');
+    expect(xpChannel.item).toHaveLength(xpExpected);
 
     const unknownResp = await request.get('/rss/unknown-category.xml');
     expect(unknownResp.status()).toBe(404);
@@ -64,8 +74,7 @@ test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
   test('serves valid Podcasting 2.0 JSON Chapters 1.2.0 for episodes with chapters', async ({
     request,
   }) => {
-    expect(catalog.withChapters).toBeDefined();
-    const resp = await request.get(`/chapters/${catalog.withChapters!.slug}.json`);
+    const resp = await request.get(`/chapters/${catalog.withChapters.slug}.json`);
     expect(resp.status()).toBe(200);
     expect(resp.headers()['content-type'] ?? '').toMatch(/json/i);
 

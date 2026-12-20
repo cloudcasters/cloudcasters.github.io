@@ -247,7 +247,7 @@ describe('Podcast RSS & JSON Chapters builder (src/lib/rss.ts)', () => {
       });
 
       const channel = xmlParser.parse(xml).rss.channel;
-      expect(channel.title).toBe('Cloud Casters XP');
+      expect(channel.title).toBe('Cloud Casters & XP');
       expect(channel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss/xp.xml');
       expect(channel['podcast:guid']).toBe(
         computePodcastGuid('https://cloudcasters.org/rss/xp.xml'),
