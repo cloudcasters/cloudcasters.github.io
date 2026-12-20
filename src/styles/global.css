@@ -58,8 +58,8 @@
   }
 
   ::selection {
-    background: var(--cc-accent-glow);
-    color: #111111;
+    background-color: var(--cc-selection-bg);
+    color: var(--cc-selection-text);
   }
 
   :focus-visible {
@@ -116,7 +116,7 @@
   left: 0.75rem;
 }
 
-/* Signature Velixa editorial eyebrow with glowing amber dot */
+/* Signature editorial eyebrow with glowing brand accent dot */
 .cc-eyebrow {
   display: inline-flex;
   align-items: center;

@@ -11,10 +11,38 @@ test.describe('Light-first Theme & Dark Toggle (No-FOUC + View Transitions + Cro
     const toggle = page.locator('[data-theme-toggle]');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
+    const lightTokens = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        canvas: style.getPropertyValue('--cc-bg-canvas').trim().toLowerCase(),
+        accentPrimary: style.getPropertyValue('--cc-accent-primary').trim().toLowerCase(),
+        accentText: style.getPropertyValue('--cc-accent-text').trim().toLowerCase(),
+      };
+    });
+    expect(lightTokens).toEqual({
+      canvas: '#f7fafc',
+      accentPrimary: '#0c7598',
+      accentText: '#095f7d',
+    });
+
     // Toggle to Dark mode
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    const darkTokens = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        canvas: style.getPropertyValue('--cc-bg-canvas').trim().toLowerCase(),
+        accentPrimary: style.getPropertyValue('--cc-accent-primary').trim().toLowerCase(),
+        accentText: style.getPropertyValue('--cc-accent-text').trim().toLowerCase(),
+      };
+    });
+    expect(darkTokens).toEqual({
+      canvas: '#050505',
+      accentPrimary: '#0c7598',
+      accentText: '#91d9f8',
+    });
 
     const storedTheme = await page.evaluate(() => window.localStorage.getItem('cc-theme'));
     expect(storedTheme).toBe('dark');
