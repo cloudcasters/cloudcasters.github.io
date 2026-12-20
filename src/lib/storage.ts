@@ -185,7 +185,27 @@ function sanitizeVolume(value: unknown): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function sanitizeActiveEpisode(value: unknown): ActiveEpisodeSnapshot | null {
+function isSafeUrlOrPath(value: unknown): value is string {
+  if (!isNonEmptyString(value)) {
+    return false;
+  }
+  const trimmed = value.trim();
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
+  );
+}
+
+function isSafeRelativePath(value: unknown): value is string {
+  if (!isNonEmptyString(value)) {
+    return false;
+  }
+  const trimmed = value.trim();
+  return trimmed.startsWith('/') && !trimmed.startsWith('//');
+}
+
+export function parseActiveEpisodeSnapshot(value: unknown): ActiveEpisodeSnapshot | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -197,21 +217,25 @@ function sanitizeActiveEpisode(value: unknown): ActiveEpisodeSnapshot | null {
     !Number.isInteger(episodeNumber) ||
     episodeNumber < 0 ||
     !isNonEmptyString(value.title) ||
-    !isNonEmptyString(value.audioUrl) ||
-    !isNonEmptyString(value.coverImage) ||
-    !isNonEmptyString(value.episodePath)
+    !isSafeUrlOrPath(value.audioUrl) ||
+    !isSafeUrlOrPath(value.coverImage) ||
+    !isSafeRelativePath(value.episodePath)
   ) {
     return null;
   }
 
   return {
-    slug: value.slug,
+    slug: value.slug.trim(),
     episodeNumber,
-    title: value.title,
-    audioUrl: value.audioUrl,
-    coverImage: value.coverImage,
-    episodePath: value.episodePath,
+    title: value.title.trim(),
+    audioUrl: value.audioUrl.trim(),
+    coverImage: value.coverImage.trim(),
+    episodePath: value.episodePath.trim(),
   };
+}
+
+function sanitizeActiveEpisode(value: unknown): ActiveEpisodeSnapshot | null {
+  return parseActiveEpisodeSnapshot(value);
 }
 
 function sanitizePositions(value: unknown): Record<string, EpisodePlaybackProgress> {

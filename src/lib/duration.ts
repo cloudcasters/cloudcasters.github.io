@@ -2,7 +2,7 @@ const DURATION_PATTERN = /^(\d{1,2}:)?\d{1,2}:\d{2}$/;
 
 export function isValidClockDuration(duration: string): boolean {
   const trimmed = duration.trim();
-  if (!DURATION_PATTERN.test(trimmed)) {
+  if (trimmed.length > 16 || !DURATION_PATTERN.test(trimmed)) {
     return false;
   }
   const parts = trimmed.split(':').map((part) => Number.parseInt(part, 10));

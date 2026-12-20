@@ -174,4 +174,25 @@ describe('episodes content schema (src/content/schema.ts)', () => {
     expect(parseDurationToSeconds('05:60')).toBe(0);
     expect(parseDurationToSeconds('invalid')).toBe(0);
   });
+
+  it('rejects unsafe coverImage protocols and oversized takeaways/chapters/guests arrays', () => {
+    expect(() =>
+      episodeSchema.parse({ ...validFullEpisode, coverImage: 'javascript:alert(1)' }),
+    ).toThrow();
+    expect(() =>
+      episodeSchema.parse({ ...validFullEpisode, coverImage: '//evil.example/cover.png' }),
+    ).toThrow();
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        takeaways: Array.from({ length: 21 }, (_, i) => `Point ${i}`),
+      }),
+    ).toThrow();
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        chapters: Array.from({ length: 101 }, (_, i) => ({ time: '00:00', title: `Ch ${i}` })),
+      }),
+    ).toThrow();
+  });
 });

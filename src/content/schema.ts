@@ -69,7 +69,7 @@ export const episodeSchema = z.object({
   duration: z.string().trim().regex(durationPattern, 'duration must match MM:SS or H:MM:SS'),
   durationSeconds: z.number().int().nonnegative().optional(),
   summary: z.string().trim().min(1),
-  coverImage: z.string().trim().min(1),
+  coverImage: safeMediaOrImageUrl,
   audioUrl: safeMediaOrImageUrl,
   youtubeId: z
     .string()
@@ -79,9 +79,9 @@ export const episodeSchema = z.object({
   tags: z.array(z.string().trim().min(1)).default([]),
   platformLinks: episodePlatformLinksSchema,
   resources: z.array(episodeResourceSchema).default([]),
-  takeaways: z.array(z.string().trim().min(1)).default([]),
-  chapters: z.array(episodeChapterSchema).default([]),
-  guests: z.array(episodeGuestSchema).default([]),
+  takeaways: z.array(z.string().trim().min(1)).max(20).default([]),
+  chapters: z.array(episodeChapterSchema).max(100).default([]),
+  guests: z.array(episodeGuestSchema).max(10).default([]),
   locale: z.enum(['pt-br', 'en']),
   translationKey: z.string().trim().min(1).optional(),
   draft: z.boolean().default(false),

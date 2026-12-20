@@ -679,7 +679,7 @@ const coverBadge =
 
 <script>
   import { playerStore } from '../../lib/playerStore';
-  import type { ActiveEpisodeSnapshot } from '../../lib/storage';
+  import { parseActiveEpisodeSnapshot } from '../../lib/storage';
 
   function bindChapterButtons(): void {
     document.querySelectorAll<HTMLButtonElement>('[data-chapter-jump]').forEach((btn) => {
@@ -694,8 +694,12 @@ const coverBadge =
           return;
         }
         try {
-          const snapshot = JSON.parse(rawEpisode) as ActiveEpisodeSnapshot;
-          playerStore.playEpisodeAt(snapshot, Number.isFinite(seconds) ? seconds : 0, 'detail');
+          const snapshot = parseActiveEpisodeSnapshot(JSON.parse(rawEpisode));
+          if (!snapshot) {
+            return;
+          }
+          const safeSeconds = Number.isFinite(seconds) && seconds >= 0 ? seconds : 0;
+          playerStore.playEpisodeAt(snapshot, safeSeconds, 'detail');
         } catch {
           // Ignore malformed chapter payload
         }

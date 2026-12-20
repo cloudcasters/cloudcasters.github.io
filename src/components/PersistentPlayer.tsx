@@ -7,7 +7,7 @@ import {
   type PlayerSnapshot,
   type PlayerStore,
 } from '../lib/playerStore';
-import type { ActiveEpisodeSnapshot } from '../lib/storage';
+import { parseActiveEpisodeSnapshot } from '../lib/storage';
 
 interface PersistentPlayerProps {
   locale: Locale;
@@ -17,26 +17,6 @@ declare global {
   interface Window {
     __ccPlayerStore?: PlayerStore;
   }
-}
-
-function isValidEpisodeSnapshot(value: unknown): value is ActiveEpisodeSnapshot {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.slug === 'string' &&
-    candidate.slug.trim().length > 0 &&
-    typeof candidate.title === 'string' &&
-    candidate.title.trim().length > 0 &&
-    typeof candidate.audioUrl === 'string' &&
-    candidate.audioUrl.trim().length > 0 &&
-    typeof candidate.episodeNumber === 'number' &&
-    Number.isInteger(candidate.episodeNumber) &&
-    candidate.episodeNumber >= 0 &&
-    typeof candidate.coverImage === 'string' &&
-    typeof candidate.episodePath === 'string'
-  );
 }
 
 function syncBodyPlayerFlag(isActive: boolean): void {
@@ -97,12 +77,12 @@ export default function PersistentPlayer({ locale }: PersistentPlayerProps) {
         return;
       }
       try {
-        const parsed: unknown = JSON.parse(payload);
-        if (!isValidEpisodeSnapshot(parsed)) {
+        const snapshot = parseActiveEpisodeSnapshot(JSON.parse(payload));
+        if (!snapshot) {
           return;
         }
         const surface = (button.dataset.playSurface as PlaySourceSurface | undefined) ?? 'card';
-        playerStore.toggleEpisode(parsed, surface);
+        playerStore.toggleEpisode(snapshot, surface);
       } catch {
         // Ignore malformed play button payloads
       }

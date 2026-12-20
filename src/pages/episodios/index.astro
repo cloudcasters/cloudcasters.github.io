@@ -87,6 +87,7 @@ function normalizeForSearch(value: string): string {
                 <input
                   id="cc-archive-search"
                   type="search"
+                  maxlength="120"
                   data-archive-search
                   placeholder={t(locale, 'episodes.searchPlaceholder')}
                   class="cc-search-input"
@@ -355,6 +356,7 @@ function normalizeForSearch(value: string): string {
 <script>
   function foldDiacritics(input: string): string {
     return input
+      .slice(0, 120)
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
@@ -387,7 +389,7 @@ function normalizeForSearch(value: string): string {
 
     // Read optional ?tag= query parameter (e.g., from Homepage Topics Bento links)
     const params = new URLSearchParams(window.location.search);
-    const requestedTag = params.get('tag')?.trim();
+    const requestedTag = params.get('tag')?.slice(0, 64).trim();
     if (requestedTag && tagButtons.some((btn) => btn.dataset.filterTag === requestedTag)) {
       selectedTag = requestedTag;
     }

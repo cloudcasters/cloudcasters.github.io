@@ -561,6 +561,7 @@ export default function MediaToggle({
                 src={buildYoutubeEmbedUrl(youtubeId)}
                 title={episode.title}
                 class="h-full w-full border-0"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />

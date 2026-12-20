@@ -7,6 +7,7 @@ import {
   getConsent,
   getPlayerState,
   getTheme,
+  parseActiveEpisodeSnapshot,
   resetMemoryStorageFallback,
   setConsent,
   setPlayerState,
@@ -474,6 +475,27 @@ describe('storage (src/lib/storage.ts)', () => {
       );
 
       expect(received).toEqual([validRecord, null, null]);
+    });
+  });
+
+  describe('parseActiveEpisodeSnapshot security boundary', () => {
+    it('rejects javascript:, data:, and protocol-relative or off-origin episodePath payloads', () => {
+      expect(parseActiveEpisodeSnapshot(sampleEpisode)).toEqual(sampleEpisode);
+      expect(
+        parseActiveEpisodeSnapshot({ ...sampleEpisode, episodePath: 'javascript:alert(1)' }),
+      ).toBeNull();
+      expect(
+        parseActiveEpisodeSnapshot({ ...sampleEpisode, episodePath: 'https://evil.example/phish' }),
+      ).toBeNull();
+      expect(
+        parseActiveEpisodeSnapshot({ ...sampleEpisode, episodePath: '//evil.example/phish' }),
+      ).toBeNull();
+      expect(
+        parseActiveEpisodeSnapshot({ ...sampleEpisode, audioUrl: 'javascript:alert(1)' }),
+      ).toBeNull();
+      expect(
+        parseActiveEpisodeSnapshot({ ...sampleEpisode, coverImage: 'data:text/html,<script>' }),
+      ).toBeNull();
     });
   });
 });
