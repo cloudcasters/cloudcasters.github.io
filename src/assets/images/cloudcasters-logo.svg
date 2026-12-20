@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 584" fill="none">
+  <circle cx="242" cy="242.5" r="238" fill="#0C7598" />
+  <ellipse cx="602.5" cy="307.5" rx="204.5" ry="193.5" fill="#0198DB" />
+  <ellipse cx="395.5" cy="436.5" rx="191.5" ry="143.5" fill="#91D9F8" />
+  <polygon
+    points="347,177 347,413 481,293"
+    fill="#FFFFFF"
+    stroke="#0C7598"
+    stroke-width="5"
+    stroke-linejoin="miter"
+  />
+</svg>

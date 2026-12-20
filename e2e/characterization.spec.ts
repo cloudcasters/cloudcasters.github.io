@@ -107,15 +107,31 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
     await expect(headerBrand).toHaveCount(1);
     await expect(headerBrand).toHaveAttribute('href', '/');
     await expect(headerBrand).toHaveAccessibleName('Cloud Casters');
-    await expect(headerBrand.locator('svg')).toHaveCount(1);
-    await expect(headerBrand.locator('svg')).toBeVisible();
+    await expect(headerBrand.locator('.cc-brand-mark')).toHaveCount(0);
+    const headerSvg = headerBrand.locator('svg');
+    await expect(headerSvg).toHaveCount(1);
+    await expect(headerSvg).toBeVisible();
+    await expect(headerSvg).toHaveAttribute('aria-hidden', 'true');
+    await expect(headerSvg).toHaveAttribute('width', '44');
+    await expect(headerSvg).toHaveAttribute('height', '32');
 
     const footerBrand = page.locator('footer .cc-footer-logo');
     await expect(footerBrand).toHaveCount(1);
     await expect(footerBrand).toHaveAttribute('href', '/');
     await expect(footerBrand).toHaveAccessibleName('Cloud Casters');
-    await expect(footerBrand.locator('svg')).toHaveCount(1);
-    await expect(footerBrand.locator('svg')).toBeVisible();
+    await expect(footerBrand.locator('.cc-footer-mark')).toHaveCount(0);
+    const footerSvg = footerBrand.locator('svg');
+    await expect(footerSvg).toHaveCount(1);
+    await expect(footerSvg).toBeVisible();
+    await expect(footerSvg).toHaveAttribute('aria-hidden', 'true');
+    await expect(footerSvg).toHaveAttribute('width', '39');
+    await expect(footerSvg).toHaveAttribute('height', '28');
+
+    const duplicateIds = await page.evaluate(() => {
+      const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+      return ids.filter((id, index) => ids.indexOf(id) !== index);
+    });
+    expect(duplicateIds).toEqual([]);
 
     for (const assetPath of [
       '/favicon.svg',

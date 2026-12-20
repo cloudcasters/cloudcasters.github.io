@@ -1,4 +1,5 @@
 ---
+import CloudCastersLogo from '../assets/images/cloudcasters-logo.svg';
 import { SITE } from '../data/site';
 import { i18nConfig, type Locale } from '../i18n/config';
 import { getPagePath, t, type PageKey } from '../i18n/utils';
@@ -30,22 +31,13 @@ function isActive(href: string): boolean {
 <header class="cc-header">
   <div class="cc-container cc-header-inner">
     <a href={getPagePath(locale, 'home')} class="cc-brand">
-      <span class="cc-brand-mark" aria-hidden="true">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-          <line x1="12" x2="12" y1="19" y2="22"></line>
-        </svg>
-      </span>
+      <CloudCastersLogo
+        width={44}
+        height={32}
+        class="cc-brand-logo"
+        aria-hidden="true"
+        focusable="false"
+      />
       <span class="cc-brand-name">{SITE.name}</span>
     </a>
 
@@ -167,15 +159,8 @@ function isActive(href: string): boolean {
     color: var(--cc-text-primary);
   }
 
-  .cc-brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.125rem;
-    height: 2.125rem;
-    border-radius: var(--cc-radius-pill);
-    background: var(--cc-contrast-bg);
-    color: var(--cc-contrast-text);
+  .cc-brand-logo {
+    display: block;
     flex-shrink: 0;
   }
 

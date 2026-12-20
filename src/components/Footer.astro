@@ -1,4 +1,5 @@
 ---
+import CloudCastersLogo from '../assets/images/cloudcasters-logo.svg';
 import { SITE } from '../data/site';
 import type { Locale } from '../i18n/config';
 import { getPagePath, t } from '../i18n/utils';
@@ -16,22 +17,13 @@ const primaryHost = SITE.hosts[0];
   <div class="cc-container cc-footer-grid">
     <div class="cc-footer-brand">
       <a href={getPagePath(locale, 'home')} class="cc-footer-logo">
-        <span class="cc-footer-mark" aria-hidden="true">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-            <line x1="12" x2="12" y1="19" y2="22"></line>
-          </svg>
-        </span>
+        <CloudCastersLogo
+          width={39}
+          height={28}
+          class="cc-footer-brand-logo"
+          aria-hidden="true"
+          focusable="false"
+        />
         <span class="cc-footer-title">{SITE.name}</span>
       </a>
       <p class="cc-footer-tagline">{t(locale, 'footer.tagline')}</p>
@@ -153,15 +145,9 @@ const primaryHost = SITE.hosts[0];
     color: var(--cc-text-primary);
   }
 
-  .cc-footer-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--cc-radius-pill);
-    background: var(--cc-contrast-bg);
-    color: var(--cc-contrast-text);
+  .cc-footer-brand-logo {
+    display: block;
+    flex-shrink: 0;
   }
 
   .cc-footer-title {
