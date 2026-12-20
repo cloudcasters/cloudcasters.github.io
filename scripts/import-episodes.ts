@@ -188,11 +188,21 @@ export function parsePodcastRss(
 
   rawItems.forEach((item, index) => {
     const title = typeof item.title === 'string' ? item.title.trim() : '';
-    const enclosure = item.enclosure as { '@_url'?: string } | undefined;
+    const enclosure = item.enclosure as
+      { '@_url'?: string; '@_length'?: string | number; '@_type'?: string } | undefined;
     const audioUrl = enclosure?.['@_url']?.trim();
     if (!title || !audioUrl) {
       return;
     }
+
+    const parsedLength = Number(enclosure?.['@_length']);
+    const audioLength = Number.isInteger(parsedLength) && parsedLength > 0 ? parsedLength : 1;
+    const rawGuid =
+      typeof item.guid === 'string'
+        ? item.guid.trim()
+        : typeof (item.guid as { '#text'?: string } | undefined)?.['#text'] === 'string'
+          ? (item.guid as { '#text': string })['#text'].trim()
+          : '';
 
     const parsedEpisodeNum = Number(item['itunes:episode']);
     const episodeNumber =
@@ -235,6 +245,9 @@ export function parsePodcastRss(
       summary,
       coverImage,
       audioUrl,
+      audioLength,
+      category: 'cloudcasters',
+      guid: rawGuid || `cloudcasters:${slug}`,
       ...(youtubeId ? { youtubeId } : {}),
       tags,
       ...(youtubeId

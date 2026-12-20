@@ -156,6 +156,7 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
       '/apple-touch-icon.png',
       '/images/podcast-cover.png',
       '/images/podcast-cover.svg',
+      '/images/podcast-cover-rss.png',
     ]) {
       const response = await request.get(assetPath);
       expect(response.status(), `${assetPath} should return HTTP 200`).toBe(200);

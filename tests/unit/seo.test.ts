@@ -16,26 +16,29 @@ describe('SEO & Podcast JSON-LD helpers (src/lib/seo.ts)', () => {
   });
 
   it('resolves relative paths against siteUrl while preserving absolute URLs', () => {
-    expect(resolveAbsoluteUrl('/images/podcast-cover.svg', 'https://cloudcasters.github.io')).toBe(
-      'https://cloudcasters.github.io/images/podcast-cover.svg',
+    expect(resolveAbsoluteUrl('/images/podcast-cover.png', 'https://cloudcasters.org')).toBe(
+      'https://cloudcasters.org/images/podcast-cover.png',
+    );
+    expect(resolveAbsoluteUrl('/images/podcast-cover.png', 'https://cloudcasters.org/')).toBe(
+      'https://cloudcasters.org/images/podcast-cover.png',
     );
     expect(
-      resolveAbsoluteUrl('https://cdn.example.com/cover.jpg', 'https://cloudcasters.github.io'),
+      resolveAbsoluteUrl('https://cdn.example.com/cover.jpg', 'https://cloudcasters.org'),
     ).toBe('https://cdn.example.com/cover.jpg');
   });
 
-  it('builds a valid Schema.org PodcastSeries JSON-LD object', () => {
+  it('builds a valid Schema.org PodcastSeries JSON-LD object on https://cloudcasters.org', () => {
     const series = buildPodcastSeriesJsonLd('pt-br');
 
     expect(series['@context']).toBe('https://schema.org');
     expect(series['@type']).toBe('PodcastSeries');
     expect(series.name).toBe('Cloud Casters');
     expect(series.inLanguage).toBe('pt-BR');
-    expect(series.webFeed).toContain('rss.xml');
-    expect(series.url).toBe('https://cloudcasters.github.io');
+    expect(series.webFeed).toBe('https://cloudcasters.org/rss.xml');
+    expect(series.url).toBe('https://cloudcasters.org');
   });
 
-  it('builds a valid Schema.org PodcastEpisode JSON-LD object with associatedMedia and partOfSeries', () => {
+  it('builds a valid Schema.org PodcastEpisode JSON-LD object with associatedMedia encodingFormat and partOfSeries', () => {
     const episodeLd = buildPodcastEpisodeJsonLd({
       locale: 'pt-br',
       title: 'Bem-vindo ao Cloud Casters',
@@ -43,9 +46,10 @@ describe('SEO & Podcast JSON-LD helpers (src/lib/seo.ts)', () => {
       episodeNumber: 1,
       pubDate: new Date('2026-01-15T00:00:00.000Z'),
       durationSeconds: 2325,
-      episodeUrl: 'https://cloudcasters.github.io/episodios/ep-001-bem-vindo-ao-cloud-casters/',
-      coverImage: '/images/podcast-cover.svg',
-      audioUrl: 'https://cdn.cloudcasters.example/audio/ep-001.mp3',
+      episodeUrl: 'https://cloudcasters.org/episodios/ep-001-bem-vindo-ao-cloud-casters/',
+      coverImage: '/images/podcast-cover.png',
+      audioUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/cloudcasters/ep-001.m4a',
+      audioMimeType: 'audio/x-m4a',
     });
 
     expect(episodeLd['@context']).toBe('https://schema.org');
@@ -55,9 +59,32 @@ describe('SEO & Podcast JSON-LD helpers (src/lib/seo.ts)', () => {
     expect(episodeLd.timeRequired).toBe('PT38M45S');
     expect(episodeLd.associatedMedia).toEqual({
       '@type': 'MediaObject',
-      contentUrl: 'https://cdn.cloudcasters.example/audio/ep-001.mp3',
+      contentUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/cloudcasters/ep-001.m4a',
+      encodingFormat: 'audio/x-m4a',
+    });
+    expect(episodeLd.partOfSeries).toEqual({
+      '@type': 'PodcastSeries',
+      name: 'Cloud Casters',
+      url: 'https://cloudcasters.org',
+    });
+  });
+
+  it('defaults associatedMedia encodingFormat to audio/mpeg when audioMimeType is omitted', () => {
+    const episodeLd = buildPodcastEpisodeJsonLd({
+      locale: 'pt-br',
+      title: 'Episódio Padrão',
+      description: 'Resumo.',
+      episodeNumber: 2,
+      pubDate: new Date('2026-02-01T00:00:00.000Z'),
+      episodeUrl: 'https://cloudcasters.org/episodios/ep-002/',
+      coverImage: '/images/podcast-cover.png',
+      audioUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/xp/ep-002.mp3',
+    });
+
+    expect(episodeLd.associatedMedia).toEqual({
+      '@type': 'MediaObject',
+      contentUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/xp/ep-002.mp3',
       encodingFormat: 'audio/mpeg',
     });
-    expect((episodeLd.partOfSeries as { '@type': string })['@type']).toBe('PodcastSeries');
   });
 });

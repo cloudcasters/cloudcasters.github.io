@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   episodeSchema,
   getEpisodeSlugFromId,
+  isValidCategorySlug,
   parseDurationToSeconds,
 } from '../../src/content/schema';
 
@@ -14,8 +15,14 @@ describe('episodes content schema (src/content/schema.ts)', () => {
     duration: '42:15',
     durationSeconds: 2535,
     summary: 'Episódio inaugural sobre engenharia e arquitetura cloud.',
-    coverImage: '/images/podcast-cover.svg',
-    audioUrl: 'https://cdn.cloudcasters.example/audio/ep-001.mp3',
+    coverImage: '/images/podcast-cover.png',
+    audioUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/cloudcasters/ep-001.mp3',
+    audioLength: 42_000_000,
+    audioMimeType: 'audio/mpeg',
+    category: 'cloudcasters',
+    guid: 'cloudcasters:cloudcasters/ep-001.mp3',
+    explicit: false,
+    episodeType: 'full',
     youtubeId: 'dQw4w9WgXcQ',
     tags: ['cloud', 'arquitetura'],
     platformLinks: {
@@ -41,27 +48,77 @@ describe('episodes content schema (src/content/schema.ts)', () => {
     expect(parsed.title).toBe(validFullEpisode.title);
     expect(parsed.episodeNumber).toBe(1);
     expect(parsed.pubDate).toBeInstanceOf(Date);
+    expect(parsed.category).toBe('cloudcasters');
+    expect(parsed.guid).toBe('cloudcasters:cloudcasters/ep-001.mp3');
+    expect(parsed.audioLength).toBe(42_000_000);
+    expect(parsed.audioMimeType).toBe('audio/mpeg');
+    expect(parsed.explicit).toBe(false);
+    expect(parsed.episodeType).toBe('full');
     expect(parsed.youtubeId).toBe('dQw4w9WgXcQ');
     expect(parsed.resources).toHaveLength(1);
     expect(parsed.draft).toBe(false);
   });
 
-  it('accepts an audio-only episode without optional fields and defaults draft to false', () => {
+  it('accepts an audio-only published episode with defaults for audioMimeType, explicit, episodeType, and draft', () => {
     const parsed = episodeSchema.parse({
       title: 'Arquitetura Cloud-Native na Prática',
       episodeNumber: 2,
       pubDate: new Date('2026-02-01T00:00:00.000Z'),
       duration: '1:05:30',
       summary: 'Padrões essenciais para resiliência em nuvem.',
-      coverImage: '/images/podcast-cover.svg',
-      audioUrl: 'https://cdn.cloudcasters.example/audio/ep-002.mp3',
+      coverImage: '/images/podcast-cover.png',
+      audioUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/xp/ep-002.mp3',
+      audioLength: 55_123_456,
+      category: 'xp',
+      guid: 'cloudcasters:xp/ep-002.mp3',
       tags: ['resiliencia'],
       locale: 'pt-br',
     });
 
     expect(parsed.youtubeId).toBeUndefined();
     expect(parsed.resources).toEqual([]);
+    expect(parsed.audioMimeType).toBe('audio/mpeg');
+    expect(parsed.explicit).toBe(false);
+    expect(parsed.episodeType).toBe('full');
     expect(parsed.draft).toBe(false);
+  });
+
+  it('allows omitting audioLength on draft episodes while requiring it on published episodes', () => {
+    const { audioLength: _omitted, ...withoutLength } = validFullEpisode;
+
+    const draftParsed = episodeSchema.parse({ ...withoutLength, draft: true });
+    expect(draftParsed.draft).toBe(true);
+    expect(draftParsed.audioLength).toBeUndefined();
+
+    expect(() => episodeSchema.parse({ ...withoutLength, draft: false })).toThrow(/audioLength/i);
+  });
+
+  it('rejects out-of-range audioLength, invalid audioMimeType, invalid episodeType, and invalid category/guid', () => {
+    expect(() => episodeSchema.parse({ ...validFullEpisode, audioLength: 0 })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, audioLength: -10 })).toThrow();
+    expect(() =>
+      episodeSchema.parse({ ...validFullEpisode, audioLength: 1_073_741_825 }),
+    ).toThrow();
+    expect(() =>
+      episodeSchema.parse({ ...validFullEpisode, audioMimeType: 'application/octet-stream' }),
+    ).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, episodeType: 'clip' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, category: 'CloudCasters' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, category: 'xp/sub' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, category: 'a'.repeat(41) })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, guid: '' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, guid: 'x'.repeat(201) })).toThrow();
+  });
+
+  it('validates category slugs via isValidCategorySlug', () => {
+    expect(isValidCategorySlug('cloudcasters')).toBe(true);
+    expect(isValidCategorySlug('xp')).toBe(true);
+    expect(isValidCategorySlug('deep-dive-2026')).toBe(true);
+    expect(isValidCategorySlug('')).toBe(false);
+    expect(isValidCategorySlug('XP')).toBe(false);
+    expect(isValidCategorySlug('a/b')).toBe(false);
+    expect(isValidCategorySlug('-leading')).toBe(false);
+    expect(isValidCategorySlug('a'.repeat(41))).toBe(false);
   });
 
   it('rejects missing or non-positive episodeNumber', () => {
@@ -70,17 +127,30 @@ describe('episodes content schema (src/content/schema.ts)', () => {
     expect(() => episodeSchema.parse({ ...validFullEpisode, episodeNumber: 1.5 })).toThrow();
   });
 
-  it('rejects invalid audioUrl protocols and malformed URLs', () => {
+  it('rejects invalid audioUrl protocols, malformed URLs, and whitespace in audioUrl/coverImage', () => {
     expect(() =>
       episodeSchema.parse({ ...validFullEpisode, audioUrl: 'javascript:alert(1)' }),
     ).toThrow();
     expect(() => episodeSchema.parse({ ...validFullEpisode, audioUrl: 'not-a-url' })).toThrow();
     expect(() => episodeSchema.parse({ ...validFullEpisode, audioUrl: '' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, audioUrl: 'https://' })).toThrow();
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        audioUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev/xp/ep 01.mp3',
+      }),
+    ).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, coverImage: 'https://' })).toThrow();
+    expect(() =>
+      episodeSchema.parse({ ...validFullEpisode, coverImage: '/images/my cover.png' }),
+    ).toThrow();
   });
 
-  it('rejects invalid duration formats', () => {
+  it('rejects invalid duration formats and out-of-range clock durations', () => {
     expect(() => episodeSchema.parse({ ...validFullEpisode, duration: '42 minutos' })).toThrow();
     expect(() => episodeSchema.parse({ ...validFullEpisode, duration: '99' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, duration: '99:99' })).toThrow();
+    expect(() => episodeSchema.parse({ ...validFullEpisode, duration: '1:65:00' })).toThrow();
   });
 
   it('rejects unsupported locales', () => {

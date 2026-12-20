@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://cloudcasters.github.io',
+  site: 'https://cloudcasters.org',
   output: 'static',
   integrations: [preact(), mdx(), sitemap()],
   i18n: {

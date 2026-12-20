@@ -11,6 +11,7 @@ export interface EpisodeSeoInput {
   episodeUrl: string;
   coverImage: string;
   audioUrl: string;
+  audioMimeType?: string;
 }
 
 export function toIsoDuration(seconds?: number): string | undefined {
@@ -70,7 +71,7 @@ export function buildPodcastEpisodeJsonLd(input: EpisodeSeoInput): Record<string
     associatedMedia: {
       '@type': 'MediaObject',
       contentUrl: input.audioUrl,
-      encodingFormat: 'audio/mpeg',
+      encodingFormat: input.audioMimeType ?? 'audio/mpeg',
     },
     partOfSeries: {
       '@type': 'PodcastSeries',

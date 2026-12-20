@@ -47,12 +47,68 @@ export interface PhilosophyPillar {
   description: Record<Locale, string>;
 }
 
+export interface PodcastCategoryConfig {
+  readonly slug: string;
+  readonly name: Record<Locale, string>;
+  readonly description: Record<Locale, string>;
+  readonly rssImage?: string;
+}
+
+export interface PodcastRssConfig {
+  readonly author: string;
+  readonly ownerName: string;
+  readonly ownerEmail: string;
+  readonly copyrightHolder: string;
+  readonly primaryCategory: 'Technology';
+  readonly secondaryCategory?: string;
+  readonly explicit: boolean;
+  readonly type: 'episodic' | 'serial';
+  readonly locked: boolean;
+}
+
 export const SITE = {
   name: 'Cloud Casters',
-  siteUrl: 'https://cloudcasters.github.io',
-  rssFeedUrl: 'https://cloudcasters.github.io/rss.xml', // Replace with external podcast host RSS URL
+  siteUrl: 'https://cloudcasters.org',
+  rssFeedUrl: 'https://cloudcasters.org/rss.xml',
+  mediaBaseUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev',
   youtubeChannelUrl: 'https://www.youtube.com/@cloudcasters',
   defaultCoverImage: '/images/podcast-cover.png',
+  rssCoverImage: '/images/podcast-cover-rss.png',
+  podcast: {
+    author: 'Fabricio Sanchez e Evilazaro Alves',
+    ownerName: 'Fabricio Sanchez e Evilazaro Alves',
+    ownerEmail: 'cloud.casters@outlook.com',
+    copyrightHolder: 'Cloud Casters',
+    primaryCategory: 'Technology',
+    explicit: false,
+    type: 'episodic',
+    locked: true,
+  } satisfies PodcastRssConfig,
+  categories: {
+    cloudcasters: {
+      slug: 'cloudcasters',
+      name: {
+        'pt-br': 'Cloud Casters',
+        en: 'Cloud Casters',
+      },
+      description: {
+        'pt-br': 'Seu podcast sobre cloud computing e transformação digital.',
+        en: 'Your podcast about cloud computing and digital transformation.',
+      },
+    },
+    xp: {
+      slug: 'xp',
+      name: {
+        'pt-br': 'Cloud Casters XP',
+        en: 'Cloud Casters XP',
+      },
+      description: {
+        'pt-br':
+          'Episódios Cloud Casters XP: carreira em tecnologia, profissões, bastidores de times e conversas sem pauta.',
+        en: 'Cloud Casters XP episodes: tech careers, engineering roles, team stories, and unscripted conversations.',
+      },
+    },
+  } satisfies Record<string, PodcastCategoryConfig>,
   tagline: {
     'pt-br':
       'Conversas técnicas, diretas ao ponto, sobre arquitetura cloud, engenharia moderna e sistemas distribuídos em produção.',
@@ -272,7 +328,7 @@ export const SITE = {
     {
       id: 'spotify',
       labelKey: 'subscribe.spotify',
-      url: 'https://open.spotify.com/',
+      url: 'https://open.spotify.com/show/3XJYNQuk6nEacOjI3dhN3G',
     },
     {
       id: 'apple',
@@ -292,7 +348,7 @@ export const SITE = {
     {
       id: 'rss',
       labelKey: 'subscribe.rss',
-      url: 'https://cloudcasters.github.io/rss.xml',
+      url: 'https://cloudcasters.org/rss.xml',
     },
   ] satisfies SubscribePlatform[],
   hosts: [
@@ -315,3 +371,34 @@ export const SITE = {
     },
   ] satisfies HostProfile[],
 } as const;
+
+export function formatFallbackCategoryName(slug: string): string {
+  return slug
+    .trim()
+    .split('-')
+    .filter(Boolean)
+    .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1)))
+    .join(' ');
+}
+
+export function getPodcastCategoryMeta(
+  slug: string,
+  locale: Locale,
+): { slug: string; name: string; description: string; rssImage: string } {
+  const registered = (SITE.categories as Record<string, PodcastCategoryConfig | undefined>)[slug];
+  if (registered) {
+    return {
+      slug: registered.slug,
+      name: registered.name[locale],
+      description: registered.description[locale],
+      rssImage: registered.rssImage ?? SITE.rssCoverImage,
+    };
+  }
+
+  return {
+    slug,
+    name: formatFallbackCategoryName(slug),
+    description: SITE.description[locale],
+    rssImage: SITE.rssCoverImage,
+  };
+}
