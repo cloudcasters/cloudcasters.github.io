@@ -96,4 +96,34 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
   });
+
+  test('Header & Footer brand links and static brand assets resolve cleanly', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/');
+
+    const headerBrand = page.locator('header .cc-brand');
+    await expect(headerBrand).toHaveCount(1);
+    await expect(headerBrand).toHaveAttribute('href', '/');
+    await expect(headerBrand).toHaveAccessibleName('Cloud Casters');
+    await expect(headerBrand.locator('svg')).toHaveCount(1);
+    await expect(headerBrand.locator('svg')).toBeVisible();
+
+    const footerBrand = page.locator('footer .cc-footer-logo');
+    await expect(footerBrand).toHaveCount(1);
+    await expect(footerBrand).toHaveAttribute('href', '/');
+    await expect(footerBrand).toHaveAccessibleName('Cloud Casters');
+    await expect(footerBrand.locator('svg')).toHaveCount(1);
+    await expect(footerBrand.locator('svg')).toBeVisible();
+
+    for (const assetPath of [
+      '/favicon.svg',
+      '/images/podcast-cover.png',
+      '/images/podcast-cover.svg',
+    ]) {
+      const response = await request.get(assetPath);
+      expect(response.status(), `${assetPath} should return HTTP 200`).toBe(200);
+    }
+  });
 });
