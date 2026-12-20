@@ -333,13 +333,14 @@ describe('storage (src/lib/storage.ts)', () => {
 
   describe('storage error resilience (private browsing & quota limits)', () => {
     it('falls back to in-memory storage when localStorage throws SecurityError', () => {
-      vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+      const storageProto = Object.getPrototypeOf(window.localStorage) as Storage;
+      const getItemSpy = vi.spyOn(storageProto, 'getItem').mockImplementation(() => {
         throw new DOMException('Blocked', 'SecurityError');
       });
-      vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      const setItemSpy = vi.spyOn(storageProto, 'setItem').mockImplementation(() => {
         throw new DOMException('Blocked', 'SecurityError');
       });
-      vi.spyOn(window.localStorage, 'removeItem').mockImplementation(() => {
+      const removeItemSpy = vi.spyOn(storageProto, 'removeItem').mockImplementation(() => {
         throw new DOMException('Blocked', 'SecurityError');
       });
 
@@ -359,15 +360,21 @@ describe('storage (src/lib/storage.ts)', () => {
       });
       expect(getPlayerState().activeEpisode).toEqual(sampleEpisode);
       expect(getPlayerState().playbackRate).toBe(2);
+
+      expect(getItemSpy).toHaveBeenCalled();
+      expect(setItemSpy).toHaveBeenCalled();
+      expect(removeItemSpy).toHaveBeenCalled();
     });
 
     it('falls back to in-memory storage when setItem throws QuotaExceededError', () => {
-      vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      const storageProto = Object.getPrototypeOf(window.localStorage) as Storage;
+      const setItemSpy = vi.spyOn(storageProto, 'setItem').mockImplementation(() => {
         throw new DOMException('Quota exceeded', 'QuotaExceededError');
       });
 
       expect(() => setTheme('dark')).not.toThrow();
       expect(getTheme()).toBe('dark');
+      expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();
 
       expect(() =>
         setPlayerState({
@@ -376,6 +383,18 @@ describe('storage (src/lib/storage.ts)', () => {
         }),
       ).not.toThrow();
       expect(getPlayerState().playbackRate).toBe(1.5);
+      expect(setItemSpy).toHaveBeenCalled();
+    });
+
+    it('intercepts localStorage writes via Storage prototype without creating named storage keys', () => {
+      const storageProto = Object.getPrototypeOf(window.localStorage) as Storage;
+      const setItemSpy = vi.spyOn(storageProto, 'setItem');
+
+      setTheme('dark');
+
+      expect(setItemSpy).toHaveBeenCalledWith(STORAGE_KEYS.theme, 'dark');
+      expect(window.localStorage.getItem('setItem')).toBeNull();
+      expect(window.localStorage.getItem(STORAGE_KEYS.theme)).toBe('dark');
     });
 
     it('handles throwing window.localStorage getter without crashing', () => {

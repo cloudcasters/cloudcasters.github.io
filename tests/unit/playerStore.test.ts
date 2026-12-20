@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PERSIST_THROTTLE_MS,
   createPlayerStore,
@@ -35,6 +35,10 @@ describe('playerStore (src/lib/playerStore.ts)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetMemoryStorageFallback();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('hydration and initial state', () => {
@@ -246,16 +250,22 @@ describe('playerStore (src/lib/playerStore.ts)', () => {
       const store = createPlayerStore();
       store.playEpisode(ep1, 'hero');
 
-      const setItemSpy = vi.spyOn(window.localStorage, 'setItem');
+      // Spy on the Storage prototype (not the window.localStorage WebIDL Proxy instance,
+      // where defineProperty writes a named storage key under jsdom on Node 22).
+      const storageProto = Object.getPrototypeOf(window.localStorage) as Storage;
+      const setItemSpy = vi.spyOn(storageProto, 'setItem');
       setItemSpy.mockClear();
 
       store.updateTime(10, 400, 1_000);
       store.updateTime(12, 400, 3_000);
       store.updateTime(14, 400, 5_999);
       expect(setItemSpy).toHaveBeenCalledTimes(1);
+      expect(getPlayerState().positions[ep1.slug]?.currentTimeSec).toBe(10);
 
       store.updateTime(16, 400, 1_000 + PERSIST_THROTTLE_MS);
       expect(setItemSpy).toHaveBeenCalledTimes(2);
+      expect(getPlayerState().positions[ep1.slug]?.currentTimeSec).toBe(16);
+      expect(window.localStorage.getItem('setItem')).toBeNull();
     });
 
     it('emits each quartile milestone (25, 50, 75, 100) at most once per episode playback session', () => {
