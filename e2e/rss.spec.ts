@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+import { XMLParser } from 'fast-xml-parser';
+
+const xmlParser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+});
+
+test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
+  test('serves valid master RSS 2.0 + Apple + Podcasting 2.0 XML at /rss.xml', async ({
+    request,
+  }) => {
+    const response = await request.get('/rss.xml');
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type'] ?? '').toMatch(/xml/i);
+
+    const xml = await response.text();
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).not.toContain('itunes:summary');
+    expect(xml).toContain('<itunes:category text="Technology" />');
+
+    const parsed = xmlParser.parse(xml);
+    const channel = parsed.rss.channel;
+    expect(channel.title).toBe('Cloud Casters');
+    expect(channel.link).toBe('https://cloudcasters.org/');
+    expect(channel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss.xml');
+    expect(channel['itunes:owner']['itunes:email']).toBe('cloud.casters@outlook.com');
+    expect(channel['itunes:image']['@_href']).toBe(
+      'https://cloudcasters.org/images/podcast-cover-rss.png',
+    );
+    expect(channel['podcast:locked']['@_owner']).toBe('cloud.casters@outlook.com');
+    expect(channel['podcast:guid']).toMatch(/^[0-9a-f-]{36}$/);
+
+    const items = Array.isArray(channel.item) ? channel.item : [channel.item];
+    expect(items.length).toBeGreaterThanOrEqual(2);
+    for (const item of items) {
+      expect(item.guid['@_isPermaLink']).toBe('false');
+      expect(Number(item.enclosure['@_length'])).toBeGreaterThan(0);
+      expect(item.enclosure['@_url']).toMatch(/^https:\/\//);
+    }
+  });
+
+  test('serves scoped per-category RSS feeds at /rss/cloudcasters.xml and /rss/xp.xml and 404 for unknown categories', async ({
+    request,
+  }) => {
+    const ccResp = await request.get('/rss/cloudcasters.xml');
+    expect(ccResp.status()).toBe(200);
+    const ccChannel = xmlParser.parse(await ccResp.text()).rss.channel;
+    expect(ccChannel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss/cloudcasters.xml');
+
+    const xpResp = await request.get('/rss/xp.xml');
+    expect(xpResp.status()).toBe(200);
+    const xpChannel = xmlParser.parse(await xpResp.text()).rss.channel;
+    expect(xpChannel.title).toBe('Cloud Casters XP');
+    expect(xpChannel['atom:link']['@_href']).toBe('https://cloudcasters.org/rss/xp.xml');
+
+    const unknownResp = await request.get('/rss/unknown-category.xml');
+    expect(unknownResp.status()).toBe(404);
+  });
+
+  test('serves valid Podcasting 2.0 JSON Chapters 1.2.0 for episodes with chapters', async ({
+    request,
+  }) => {
+    const resp = await request.get('/chapters/ep-001-bem-vindo-ao-cloud-casters.json');
+    expect(resp.status()).toBe(200);
+    expect(resp.headers()['content-type'] ?? '').toMatch(/json/i);
+
+    const payload = (await resp.json()) as {
+      version: string;
+      chapters: Array<{ startTime: number; title: string }>;
+    };
+    expect(payload.version).toBe('1.2.0');
+    expect(payload.chapters.length).toBeGreaterThan(0);
+    expect(payload.chapters[0]?.startTime).toBe(0);
+  });
+});
