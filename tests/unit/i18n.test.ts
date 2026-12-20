@@ -33,6 +33,11 @@ describe('i18n (src/i18n/*)', () => {
       }
     });
 
+    it('keeps English hero studio image alt text aligned with cool ocean-blue lighting', () => {
+      expect(en['home.heroImageAlt']).not.toMatch(/warm amber/i);
+      expect(en['home.heroImageAlt']).toMatch(/ocean-blue/i);
+    });
+
     it('validates supported locale strings via isLocale', () => {
       expect(isLocale('pt-br')).toBe(true);
       expect(isLocale('en')).toBe(true);

@@ -23,7 +23,8 @@ export const en: Record<TranslationKey, string> = {
   'home.heroTitlePrefix': 'Cloud Casters: technical talks',
   'home.heroTitleAccent': 'with builders',
   'home.heroTitleSuffix': 'in the cloud',
-  'home.heroImageAlt': 'Studio condenser broadcast microphone lit by warm amber studio lighting',
+  'home.heroImageAlt':
+    'Studio condenser broadcast microphone lit by cool ocean-blue studio lighting',
   'home.latestBadge': 'New',
   'home.listenNow': 'Play latest episode',
   'home.browseEpisodes': 'Browse episodes',
