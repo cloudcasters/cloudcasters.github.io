@@ -161,4 +161,27 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
       expect(response.status(), `${assetPath} should return HTTP 200`).toBe(200);
     }
   });
+
+  test('RSS & chapters endpoints baseline (pre-implementation characterization)', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/');
+
+    const rssLink = page.locator('link[rel="alternate"][type="application/rss+xml"]');
+    await expect(rssLink).toHaveCount(1);
+    const rssHref = await rssLink.getAttribute('href');
+    expect(rssHref).toMatch(/\/rss\.xml$/);
+
+    const jsonLdRaw = await page.locator('script[type="application/ld+json"]').textContent();
+    const parsedJsonLd = JSON.parse(jsonLdRaw ?? '{}') as { webFeed?: string };
+    expect(parsedJsonLd.webFeed).toMatch(/\/rss\.xml$/);
+
+    // Baseline before RSS/chapters endpoints are added: static routes return 404
+    expect((await request.get('/rss.xml')).status()).toBe(404);
+    expect((await request.get('/rss/cloudcasters.xml')).status()).toBe(404);
+    expect((await request.get('/chapters/ep-001-bem-vindo-ao-cloud-casters.json')).status()).toBe(
+      404,
+    );
+  });
 });
