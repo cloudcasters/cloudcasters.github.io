@@ -336,16 +336,6 @@ export const SITE = {
       url: 'https://podcasts.apple.com/',
     },
     {
-      id: 'youtube',
-      labelKey: 'subscribe.youtube',
-      url: 'https://www.youtube.com/@cloudcasters',
-    },
-    {
-      id: 'pocket_casts',
-      labelKey: 'subscribe.pocketCasts',
-      url: 'https://pocketcasts.com/',
-    },
-    {
       id: 'rss',
       labelKey: 'subscribe.rss',
       url: 'https://cloudcasters.org/rss.xml',
@@ -356,17 +346,38 @@ export const SITE = {
       name: 'Fabricio Sanchez',
       initials: 'FS',
       role: {
-        'pt-br': 'Host & Engenheiro Cloud',
-        en: 'Host & Cloud Engineer',
+        'pt-br': 'Co-Host & Chief Architect',
+        en: 'Co-Host & Chief Architect',
       },
       bio: {
         'pt-br':
-          'Apaixonado por arquitetura cloud, plataformas distribuídas e compartilhar aprendizados reais de engenharia com a comunidade.',
-        en: 'Passionate about cloud architecture, distributed platforms, and sharing real-world engineering lessons with the community.',
+          'Arquiteto Chefe para clientes de setor público no Google. Pai do Ben e marido da Maria Angélica. Apaixonado por tecnologia, livros, cinema, música e tênis. Escritor e Podcaster.',
+        en: 'Chief Customer Architect at Google. Ben’s daddy and Angie’s husband. Crazy about tech, books, cinema, music and tennis. Writter and Podcaster.',
       },
+      avatarUrl: '/images/host-fabricio-sanchez.jpg',
       socials: [
-        { label: 'GitHub', url: 'https://github.com/cloudcasters' },
-        { label: 'YouTube', url: 'https://www.youtube.com/@cloudcasters' },
+        { label: 'GitHub', url: 'https://github.com/fabriciosanchez' },
+        { label: 'YouTube', url: 'https://www.youtube.com/channel/UC6il5eEbwInXJ8X3Ip7QMQw' },
+        { label: 'Website', url: 'https://fabriciosanchez.com' },
+        { label: 'LinkedIn', url: 'https://linkedin.com/in/fabriciosanchez' },
+      ],
+    },
+    {
+      name: 'Evilazaro Alves',
+      initials: 'EA',
+      role: {
+        'pt-br': 'Co-Host & Principal Architect',
+        en: 'Co-Host & Principal Architect',
+      },
+      bio: {
+        'pt-br':
+          'Sou apaixonado por tecnologia, inovação e transformação de sistemas complexos em soluções de impacto. Com mais de 30 anos de experiência na indústria de software, já passei por posições que vão desde engenheiro de sistemas júnior até CTO.',
+        en: 'I’m passionate about technology, innovation, and transforming complex systems into impactful solutions. With over 30 years of experience in the software industry, I’ve held roles from junior systems engineer to CTO.',
+      },
+      avatarUrl: '/images/host-evilazaro-alves.jpeg',
+      socials: [
+        { label: 'GitHub', url: 'https://github.com/Evilazaro' },
+        { label: 'LinkedIn', url: 'https://www.linkedin.com/in/evilazaro/' },
       ],
     },
   ] satisfies HostProfile[],

@@ -62,19 +62,40 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
 
     await expect(page.locator('[data-hero-play]')).toHaveCount(1);
     await expect(page.locator('[data-track-subscribe="spotify"]')).toHaveCount(1);
-    await expect(page.locator('[data-track-subscribe="youtube"]')).toHaveCount(1);
+    await expect(page.locator('[data-track-subscribe="apple"]')).toHaveCount(1);
     await expect(page.locator('[data-track-subscribe="rss"]')).toHaveCount(1);
     await expect(page.locator('main a[href="/episodios/"]').first()).toBeVisible();
   });
 
-  test('About (/sobre/) pins single spotify subscribe link and host monogram contract', async ({
+  test('About (/sobre/) pins single spotify subscribe link, host avatar, and social links', async ({
     page,
   }) => {
     await page.goto('/sobre/');
 
     await expect(page.locator('[data-track-subscribe="spotify"]')).toHaveCount(1);
-    await expect(page.locator('[data-host-card]').first()).toContainText('Fabricio Sanchez');
-    await expect(page.locator('[data-host-monogram]').first()).toHaveText('FS');
+    const hostCard = page.locator('[data-host-card]').first();
+    await expect(hostCard).toContainText('Fabricio Sanchez');
+
+    const avatar = hostCard.locator('[data-host-avatar]');
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveAttribute('src', '/images/host-fabricio-sanchez.jpg');
+
+    await expect(hostCard.getByRole('link', { name: /GitHub/i })).toHaveAttribute(
+      'href',
+      'https://github.com/fabriciosanchez',
+    );
+    await expect(hostCard.getByRole('link', { name: /YouTube/i })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/channel/UC6il5eEbwInXJ8X3Ip7QMQw',
+    );
+    await expect(hostCard.getByRole('link', { name: /Website/i })).toHaveAttribute(
+      'href',
+      'https://fabriciosanchez.com',
+    );
+    await expect(hostCard.getByRole('link', { name: /LinkedIn/i })).toHaveAttribute(
+      'href',
+      'https://linkedin.com/in/fabriciosanchez',
+    );
   });
 
   test('Mobile navigation drawer opens and closes via Escape', async ({ page, isMobile }) => {

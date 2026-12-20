@@ -17,6 +17,7 @@
     background-color: var(--cc-bg-canvas);
     color: var(--cc-text-primary);
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--cc-header-height) + 1.5rem);
     -webkit-font-smoothing: antialiased;
   }
 

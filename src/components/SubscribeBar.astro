@@ -1,5 +1,5 @@
 ---
-import { SITE, type SubscribePlatformId } from '../data/site';
+import { SITE, type SubscribePlatform, type SubscribePlatformId } from '../data/site';
 import type { Locale } from '../i18n/config';
 import { t } from '../i18n/utils';
 
@@ -13,7 +13,7 @@ interface Props {
 
 const { locale, placement, platformOverrides, variant = 'strip', compact = false } = Astro.props;
 
-const platforms = SITE.platforms.map((platform) => ({
+const platforms = (SITE.platforms as readonly SubscribePlatform[]).map((platform) => ({
   ...platform,
   href: platformOverrides?.[platform.id] ?? platform.url,
 }));

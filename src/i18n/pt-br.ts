@@ -30,7 +30,7 @@ export const ptBr = {
   'home.topicsTitlePrefix': 'Temas profundos,',
   'home.topicsTitleAccent': 'direto da produção',
   'home.topicsSubtitle':
-    'Dos trade-offs de arquitetura às lições reais de escala, resiliência e FinOps em nuvem.',
+    'Dos trade-offs de arquitetura às lições reais de escala, resiliência, Inteligência Artificial e FinOps em nuvem.',
   'home.topicsExploreCta': 'Explorar catálogo completo',
   'home.recentEyebrow': 'Catálogo',
   'home.recentTitle': 'Últimos',

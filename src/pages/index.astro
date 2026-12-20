@@ -52,7 +52,7 @@ const latestSnapshot: ActiveEpisodeSnapshot | null =
       }
     : null;
 
-const primaryHost: HostProfile | undefined = SITE.hosts[0];
+const hosts: readonly HostProfile[] = SITE.hosts;
 const episodesPath = getPagePath(locale, 'episodes');
 ---
 
@@ -179,7 +179,9 @@ const episodesPath = getPagePath(locale, 'episodes');
   {/* 2. Monochrome Listening Platforms Strip */}
   <section id="subscribe" class="cc-platforms-band">
     <div class="cc-container">
-      <SubscribeBar locale={locale} placement="hero" variant="strip" />
+      <div class="cc-platforms-inner">
+        <SubscribeBar locale={locale} placement="hero" variant="strip" />
+      </div>
     </div>
   </section>
 
@@ -413,9 +415,9 @@ const episodesPath = getPagePath(locale, 'episodes');
     )
   }
 
-  {/* 5. Meet Your Host */}
+  {/* 5. Meet Your Hosts */}
   {
-    primaryHost && (
+    hosts.length > 0 && (
       <section class="cc-section">
         <div class="cc-container">
           <div class="cc-section-head">
@@ -426,46 +428,56 @@ const episodesPath = getPagePath(locale, 'episodes');
             </h2>
           </div>
 
-          <article class="cc-surface-card cc-host-split">
-            <div class="cc-host-visual">
-              {primaryHost.avatarUrl ? (
-                <img
-                  src={primaryHost.avatarUrl}
-                  alt={primaryHost.name}
-                  width="320"
-                  height="320"
-                  loading="lazy"
-                  class="cc-host-photo"
-                />
-              ) : (
-                <div class="cc-host-monogram-frame" aria-hidden="true">
-                  <span class="cc-host-monogram-text">{primaryHost.initials}</span>
+          <div class="grid gap-6">
+            {hosts.map((host) => (
+              <article class="cc-surface-card cc-host-split" data-host-card>
+                <div class="cc-host-visual">
+                  {host.avatarUrl ? (
+                    <img
+                      src={host.avatarUrl}
+                      alt={host.name}
+                      width="320"
+                      height="320"
+                      loading="lazy"
+                      class="cc-host-photo"
+                      data-host-avatar
+                    />
+                  ) : (
+                    <div class="cc-host-monogram-frame" aria-hidden="true">
+                      <span class="cc-host-monogram-text">{host.initials}</span>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            <div class="cc-host-content">
-              <p class="cc-eyebrow">{primaryHost.role[locale]}</p>
-              <h3 class="mt-2.5 text-2xl font-semibold">{primaryHost.name}</h3>
-              <p class="mt-3 text-[var(--cc-text-secondary)]">{primaryHost.bio[locale]}</p>
+                <div class="cc-host-content">
+                  <p class="cc-eyebrow">{host.role[locale]}</p>
+                  <h3 class="mt-2.5 text-2xl font-semibold">{host.name}</h3>
+                  <p class="mt-3 text-[var(--cc-text-secondary)]">{host.bio[locale]}</p>
 
-              <div class="mt-6 flex flex-wrap items-center gap-3">
-                {primaryHost.socials.map((social) => (
-                  <a
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="cc-btn-secondary min-h-0 px-4 py-2 text-xs"
-                  >
-                    {social.label} ↗
-                  </a>
-                ))}
-                <a href={getPagePath(locale, 'about')} class="cc-inline-link ml-1">
-                  {t(locale, 'home.aboutCta')} →
-                </a>
-              </div>
-            </div>
-          </article>
+                  {host.socials.length > 0 && (
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                      {host.socials.map((social) => (
+                        <a
+                          href={social.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="cc-btn-secondary min-h-0 px-4 py-2 text-xs"
+                        >
+                          {social.label} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div class="mt-8 text-center">
+            <a href={getPagePath(locale, 'about')} class="cc-inline-link">
+              {t(locale, 'home.aboutCta')} →
+            </a>
+          </div>
         </div>
       </section>
     )
@@ -730,9 +742,54 @@ const episodesPath = getPagePath(locale, 'episodes');
 
   /* Platforms Band */
   .cc-platforms-band {
-    padding-block: 2.25rem;
+    padding-block: 1rem;
     border-bottom: 1px solid var(--cc-border-subtle);
     background: var(--cc-bg-canvas);
+  }
+
+  .cc-platforms-inner {
+    border-radius: var(--cc-radius-lg);
+    padding: 1.25rem 1.5rem;
+    border: 1px solid transparent;
+    transition:
+      background 280ms var(--cc-ease),
+      border-color 280ms var(--cc-ease),
+      box-shadow 280ms var(--cc-ease);
+  }
+
+  .cc-platforms-band:target .cc-platforms-inner {
+    background: var(--cc-bg-focal);
+    border-color: var(--cc-accent-border);
+    box-shadow:
+      0 0 0 1px var(--cc-accent-border),
+      var(--cc-shadow-focal);
+    animation: cc-subscribe-highlight 1.2s var(--cc-ease);
+  }
+
+  .cc-platforms-band:target :global(.cc-subscribe-heading) {
+    color: var(--cc-accent-text);
+  }
+
+  .cc-platforms-band:target :global(.cc-subscribe-link) {
+    color: var(--cc-text-primary);
+  }
+
+  @keyframes cc-subscribe-highlight {
+    0% {
+      box-shadow:
+        0 0 0 4px var(--cc-accent-soft),
+        var(--cc-shadow-focal);
+    }
+    50% {
+      box-shadow:
+        0 0 0 6px var(--cc-accent-border),
+        var(--cc-shadow-focal);
+    }
+    100% {
+      box-shadow:
+        0 0 0 1px var(--cc-accent-border),
+        var(--cc-shadow-focal);
+    }
   }
 
   /* Section Headings */

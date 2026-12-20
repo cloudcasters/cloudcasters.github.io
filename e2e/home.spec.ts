@@ -20,7 +20,7 @@ test.describe('Home page (/)', () => {
 
     // Subscribe platform bar renders tracked links
     await expect(page.locator('[data-track-subscribe="spotify"]')).toBeVisible();
-    await expect(page.locator('[data-track-subscribe="youtube"]')).toBeVisible();
+    await expect(page.locator('[data-track-subscribe="apple"]')).toBeVisible();
     await expect(page.locator('[data-track-subscribe="rss"]')).toBeVisible();
 
     // Recent episodes grid includes second-most-recent episode within top 5
@@ -31,6 +31,33 @@ test.describe('Home page (/)', () => {
     await page.locator('[data-hero-play]').click();
     await expect(page.locator('[data-player-dock]')).toBeVisible();
     await expect(page.locator('[data-player-dock]')).toContainText(catalog.latest.data.title);
+  });
+
+  test('renders both podcast hosts under "Quem faz o podcast"', async ({ page }) => {
+    await page.goto('/');
+
+    const hostCards = page.locator('[data-host-card]');
+    await expect(hostCards).toHaveCount(2);
+
+    await expect(hostCards.nth(0)).toContainText('Fabricio Sanchez');
+    await expect(hostCards.nth(0).locator('[data-host-avatar]')).toHaveAttribute(
+      'src',
+      '/images/host-fabricio-sanchez.jpg',
+    );
+
+    await expect(hostCards.nth(1)).toContainText('Evilazaro Alves');
+    await expect(hostCards.nth(1).locator('[data-host-avatar]')).toHaveAttribute(
+      'src',
+      '/images/host-evilazaro-alves.jpeg',
+    );
+    await expect(hostCards.nth(1).getByRole('link', { name: /GitHub/i })).toHaveAttribute(
+      'href',
+      'https://github.com/Evilazaro',
+    );
+    await expect(hostCards.nth(1).getByRole('link', { name: /LinkedIn/i })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/evilazaro/',
+    );
   });
 
   test('renders Topics Bento and exclusive native FAQ accordion (<details name="cc-faq">)', async ({
@@ -49,5 +76,37 @@ test.describe('Home page (/)', () => {
     await faqItems.nth(1).locator('summary').click();
     await expect(faqItems.nth(1)).toHaveAttribute('open', '');
     await expect(faqItems.nth(0)).not.toHaveAttribute('open', '');
+  });
+
+  test('clicking header "Assinar" scrolls #subscribe completely below the sticky header', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto('/');
+
+    if (isMobile) {
+      await page.locator('[data-mobile-menu-toggle]').click();
+      await page.locator('[data-mobile-drawer] a[href="/#subscribe"]').click();
+    } else {
+      await page.locator('header .cc-header-cta').click();
+    }
+
+    await expect(page).toHaveURL(/\/#subscribe$/);
+
+    // Wait for smooth scroll to settle below the sticky header
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const header = document.querySelector('header');
+          const subscribe = document.getElementById('subscribe');
+          const heading = subscribe?.querySelector('.cc-subscribe-heading');
+          if (!header || !subscribe || !heading) return -1;
+          return heading.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+        });
+      })
+      .toBeGreaterThanOrEqual(8);
+
+    const spotifyLink = page.locator('#subscribe [data-track-subscribe="spotify"]');
+    await expect(spotifyLink).toBeVisible();
   });
 });
