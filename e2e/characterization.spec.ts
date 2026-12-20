@@ -133,8 +133,27 @@ test.describe('Characterization: Route Contracts & Strict-Mode Invariants', () =
     });
     expect(duplicateIds).toEqual([]);
 
+    const iconLinks = await page.evaluate(() =>
+      Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')).map((el) => ({
+        type: el.getAttribute('type'),
+        sizes: el.getAttribute('sizes'),
+        href: el.getAttribute('href'),
+      })),
+    );
+    expect(iconLinks).toEqual([
+      { type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
+      { type: 'image/svg+xml', sizes: null, href: '/favicon.svg' },
+    ]);
+
+    const appleTouchIcon = page.locator('head link[rel="apple-touch-icon"]');
+    await expect(appleTouchIcon).toHaveCount(1);
+    await expect(appleTouchIcon).toHaveAttribute('sizes', '180x180');
+    await expect(appleTouchIcon).toHaveAttribute('href', '/apple-touch-icon.png');
+
     for (const assetPath of [
       '/favicon.svg',
+      '/favicon-32x32.png',
+      '/apple-touch-icon.png',
       '/images/podcast-cover.png',
       '/images/podcast-cover.svg',
     ]) {
