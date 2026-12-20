@@ -4,7 +4,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { getEpisodeSlugFromId } from '../../content/schema';
 import { DEFAULT_LOCALE } from '../../i18n/config';
-import { buildCategoryRssXml, toRssEpisodeInput, validateFeedEpisodes } from '../../lib/rss';
+import { buildCategoryRssXml, toRssEpisodeInput } from '../../lib/rss';
 
 interface CategoryFeedProps {
   category: string;
@@ -36,7 +36,6 @@ export const GET: APIRoute<CategoryFeedProps> = ({ props, site }) => {
   const inputs = props.episodes.map((entry) =>
     toRssEpisodeInput(getEpisodeSlugFromId(entry.id), entry.data),
   );
-  validateFeedEpisodes(inputs);
 
   const xml = buildCategoryRssXml({
     locale: DEFAULT_LOCALE,

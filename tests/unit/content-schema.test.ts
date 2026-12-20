@@ -264,5 +264,20 @@ describe('episodes content schema (src/content/schema.ts)', () => {
         chapters: Array.from({ length: 101 }, (_, i) => ({ time: '00:00', title: `Ch ${i}` })),
       }),
     ).toThrow();
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        tags: Array.from({ length: 21 }, (_, i) => `tag-${i}`),
+      }),
+    ).toThrow();
+    expect(() =>
+      episodeSchema.parse({
+        ...validFullEpisode,
+        resources: Array.from({ length: 51 }, (_, i) => ({
+          title: `Res ${i}`,
+          url: `https://example.com/${i}`,
+        })),
+      }),
+    ).toThrow();
   });
 });

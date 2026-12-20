@@ -15,6 +15,7 @@ import {
 import { SITE } from '../src/data/site';
 import {
   DEFAULT_HEAD_CONCURRENCY,
+  DEFAULT_HEAD_TIMEOUT_MS,
   inferAudioMimeTypeFromFilename,
   mapWithConcurrency,
   probeAudioHead,
@@ -210,6 +211,15 @@ function collapseSingleLineSummary(raw: string): string {
   return raw.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
 }
 
+function escapeMdxBodyText(raw: string): string {
+  return raw
+    .trim()
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\{/g, '\\{')
+    .replace(/\}/g, '\\}');
+}
+
 function renderMdxDocument(frontmatter: EpisodeFrontmatter, fullBodyText: string): string {
   const lines: string[] = ['---'];
   lines.push(`title: ${JSON.stringify(frontmatter.title)}`);
@@ -262,7 +272,7 @@ function renderMdxDocument(frontmatter: EpisodeFrontmatter, fullBodyText: string
   lines.push('');
   lines.push('## Sobre o episódio');
   lines.push('');
-  lines.push(fullBodyText.trim());
+  lines.push(escapeMdxBodyText(fullBodyText));
   lines.push('');
   return lines.join('\n');
 }
@@ -382,8 +392,12 @@ export async function seedEpisodes(options: SeedEpisodesOptions): Promise<SeedEp
   options.entries.forEach((entry, idx) => {
     const meta = resolvedMetadata[idx]!;
     const episodeNumber = assignedNumbers.get(idx) ?? 1;
+    const category = entry.category.trim();
+    if (!isValidCategorySlug(category)) {
+      throw new Error(`Invalid episode category slug: "${entry.category}"`);
+    }
     const guid = entry.guid?.trim() || deriveImmutableGuid(entry.r2Key ?? meta.audioUrl);
-    const slug = slugifyEpisode(entry.category.trim(), episodeNumber, entry.title);
+    const slug = slugifyEpisode(category, episodeNumber, entry.title);
 
     if (
       existing.slugs.has(slug) ||
@@ -465,8 +479,17 @@ export async function listR2ObjectsViaS3(options: {
   bucket: string;
   fetchImpl?: typeof fetch;
 }): Promise<R2ObjectRecord[]> {
+  if (!/^[a-z0-9-]{8,64}$/i.test(options.accountId.trim())) {
+    throw new Error('Invalid R2_ACCOUNT_ID format');
+  }
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(options.bucket.trim())) {
+    throw new Error('Invalid R2_BUCKET format');
+  }
+  if (!options.accessKeyId.trim() || !options.secretAccessKey.trim()) {
+    throw new Error('Missing R2 S3 credentials (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY)');
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
-  const host = `${options.accountId}.r2.cloudflarestorage.com`;
+  const host = `${options.accountId.trim()}.r2.cloudflarestorage.com`;
   const xmlParser = new XMLParser({ ignoreAttributes: true, trimValues: true });
   const objects: R2ObjectRecord[] = [];
   let continuationToken: string | undefined;
@@ -511,6 +534,7 @@ export async function listR2ObjectsViaS3(options: {
 
     const resp = await fetchImpl(`https://${host}${canonicalUri}?${canonicalQuery}`, {
       method: 'GET',
+      signal: AbortSignal.timeout(DEFAULT_HEAD_TIMEOUT_MS),
       headers: {
         'x-amz-date': amzDate,
         'x-amz-content-sha256': payloadHash,
@@ -553,10 +577,17 @@ export async function fetchSpotifyShowEpisodes(options: {
   market: string;
   fetchImpl?: typeof fetch;
 }): Promise<SpotifyEpisodeRecord[]> {
+  if (!options.clientId.trim() || !options.clientSecret.trim()) {
+    throw new Error('Missing Spotify credentials (SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET)');
+  }
+  if (!/^[A-Za-z0-9]{10,40}$/.test(options.showId.trim())) {
+    throw new Error('Invalid SPOTIFY_SHOW_ID format');
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
   const auth = Buffer.from(`${options.clientId}:${options.clientSecret}`).toString('base64');
   const tokenResp = await fetchImpl('https://accounts.spotify.com/api/token', {
     method: 'POST',
+    signal: AbortSignal.timeout(DEFAULT_HEAD_TIMEOUT_MS),
     headers: {
       Authorization: `Basic ${auth}`,
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -578,6 +609,7 @@ export async function fetchSpotifyShowEpisodes(options: {
     const offset = page * 50;
     const url = `https://api.spotify.com/v1/shows/${encodeURIComponent(options.showId)}/episodes?market=${encodeURIComponent(options.market)}&limit=50&offset=${offset}`;
     const resp = await fetchImpl(url, {
+      signal: AbortSignal.timeout(DEFAULT_HEAD_TIMEOUT_MS),
       headers: { Authorization: `Bearer ${tokenJson.access_token}` },
     });
     if (!resp.ok) {

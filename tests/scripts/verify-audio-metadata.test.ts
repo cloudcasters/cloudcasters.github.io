@@ -190,4 +190,37 @@ describe('scripts/audio-head.ts & scripts/verify-audio-metadata.ts', () => {
     expect(parsed.audioMimeType).toBe('audio/mpeg');
     expect(fmMatch?.[2]).toContain('audioLength: 999 no texto que não deve ser tocado');
   });
+
+  it('blocks non-HTTPS, private/metadata hosts, credentials in URL, and non-numeric Content-Length', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+
+    for (const unsafeUrl of [
+      'http://example.com/ep.mp3',
+      'https://127.0.0.1/ep.mp3',
+      'https://169.254.169.254/latest/meta-data/',
+      'https://localhost/ep.mp3',
+      'https://user:pass@example.com/ep.mp3',
+    ]) {
+      const res = await probeAudioHead(unsafeUrl, { fetchImpl: fetchMock, baseDelayMs: 1 });
+      expect(res.ok).toBe(false);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(null, {
+        status: 200,
+        headers: {
+          'content-length': '12345bytes',
+          'content-type': 'audio/mpeg',
+          'accept-ranges': 'bytes',
+        },
+      }),
+    );
+    const badLen = await probeAudioHead('https://example.com/ep.mp3', {
+      fetchImpl: fetchMock,
+      baseDelayMs: 1,
+    });
+    expect(badLen.ok).toBe(false);
+    expect(badLen.error).toMatch(/content-length/i);
+  });
 });

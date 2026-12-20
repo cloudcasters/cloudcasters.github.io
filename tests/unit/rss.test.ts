@@ -417,6 +417,14 @@ describe('Podcast RSS & JSON Chapters builder (src/lib/rss.ts)', () => {
       expect(enXml).toContain('Key takeaways');
       expect(enXml).toContain('Links &amp; Resources');
     });
+
+    it('rejects invalid pubDate values before rendering RSS XML', () => {
+      expect(() =>
+        buildMasterRssXml({
+          episodes: [makeEpisode({ pubDate: new Date('invalid-date') })],
+        }),
+      ).toThrow(/pubDate/i);
+    });
   });
 
   describe('buildChaptersJson (Podcasting 2.0 JSON Chapters 1.2.0)', () => {

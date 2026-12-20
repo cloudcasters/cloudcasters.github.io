@@ -8,6 +8,38 @@ export const DEFAULT_HEAD_TIMEOUT_MS = 15_000;
 export const DEFAULT_HEAD_CONCURRENCY = 5;
 export const MAX_HEAD_RETRIES = 3;
 
+const PRIVATE_HOST_PATTERNS = [
+  /^localhost$/i,
+  /\.local$/i,
+  /^0\.0\.0\.0$/,
+  /^127\./,
+  /^10\./,
+  /^169\.254\./,
+  /^192\.168\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^\[?::1\]?$/,
+  /^\[?f[cd][0-9a-f]{2}:/i,
+  /^\[?fe80:/i,
+];
+
+export function assertPublicHttpsAudioUrl(raw: string): URL {
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed)) {
+    throw new Error(`Invalid audio URL (empty or whitespace): "${raw}"`);
+  }
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== 'https:') {
+    throw new Error(`Audio URL must use https:// protocol: "${trimmed}"`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error(`Audio URL must not contain embedded credentials: "${trimmed}"`);
+  }
+  if (PRIVATE_HOST_PATTERNS.some((pattern) => pattern.test(parsed.hostname))) {
+    throw new Error(`Refusing to probe private/loopback audio host: "${parsed.hostname}"`);
+  }
+  return parsed;
+}
+
 export interface AudioHeadProbeResult {
   ok: boolean;
   status: number;
@@ -71,10 +103,21 @@ export async function probeAudioHead(
   url: string,
   options: AudioHeadOptions = {},
 ): Promise<AudioHeadProbeResult> {
+  try {
+    assertPublicHttpsAudioUrl(url);
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      acceptRanges: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+
   const fetchImpl = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_HEAD_TIMEOUT_MS;
-  const maxRetries = options.maxRetries ?? MAX_HEAD_RETRIES;
-  const baseDelayMs = options.baseDelayMs ?? 300;
+  const timeoutMs = Math.min(60_000, Math.max(100, options.timeoutMs ?? DEFAULT_HEAD_TIMEOUT_MS));
+  const maxRetries = Math.min(5, Math.max(0, Math.floor(options.maxRetries ?? MAX_HEAD_RETRIES)));
+  const baseDelayMs = Math.min(10_000, Math.max(0, options.baseDelayMs ?? 300));
 
   let lastStatus = 0;
   let lastError: string | undefined;
@@ -91,6 +134,10 @@ export async function probeAudioHead(
       clearTimeout(timer);
       lastStatus = response.status;
 
+      if (response.url) {
+        assertPublicHttpsAudioUrl(response.url);
+      }
+
       if ((response.status === 429 || response.status === 503) && attempt < maxRetries) {
         await sleep(baseDelayMs * 2 ** attempt);
         continue;
@@ -105,10 +152,12 @@ export async function probeAudioHead(
         };
       }
 
-      const rawLength = response.headers.get('content-length');
-      const parsedLength = rawLength ? Number.parseInt(rawLength, 10) : Number.NaN;
+      const rawLength = response.headers.get('content-length')?.trim() ?? '';
+      const parsedLength = /^\d+$/.test(rawLength) ? Number.parseInt(rawLength, 10) : Number.NaN;
       const validLength =
-        Number.isInteger(parsedLength) && parsedLength > 0 && parsedLength <= MAX_AUDIO_LENGTH_BYTES
+        Number.isSafeInteger(parsedLength) &&
+        parsedLength > 0 &&
+        parsedLength <= MAX_AUDIO_LENGTH_BYTES
           ? parsedLength
           : undefined;
 

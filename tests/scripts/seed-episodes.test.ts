@@ -7,6 +7,7 @@ import { episodeSchema } from '../../src/content/schema';
 import {
   buildPublicR2Url,
   deriveImmutableGuid,
+  listR2ObjectsViaS3,
   matchSpotifyAndR2,
   parseR2Key,
   seedEpisodes,
@@ -203,6 +204,37 @@ describe('scripts/seed-episodes.ts', () => {
       expect(matched.entries[0]?.audioLength).toBe(28_000_000);
       expect(matched.unmatchedSpotify).toEqual(['Unmatched Spotify Episode']);
       expect(matched.unmatchedR2).toEqual(['xp/orphan-file.mp3']);
+    });
+
+    it('escapes raw JSX/HTML delimiters in external summaries and rejects malformed R2 host identifiers', async () => {
+      const outputDir = createTempDir();
+      const res = await seedEpisodes({
+        outputDir,
+        dryRun: false,
+        entries: [
+          {
+            title: 'Segurança em MDX',
+            pubDate: '2025-08-01',
+            duration: '15:00',
+            summary: 'Evite <script>alert(1)</script> e {process.env.SECRET}.',
+            category: 'cloudcasters',
+            r2Key: 'cloudcasters/seguranca.mp3',
+            audioLength: 10_000,
+          },
+        ],
+      });
+      const written = readFileSync(join(outputDir, `${res.created[0]}.mdx`), 'utf8');
+      expect(written).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+      expect(written).toContain('\\{process.env.SECRET\\}');
+
+      await expect(
+        listR2ObjectsViaS3({
+          accountId: 'evil.com#',
+          accessKeyId: 'key',
+          secretAccessKey: 'secret',
+          bucket: 'cloudcasters-episodes',
+        }),
+      ).rejects.toThrow(/R2_ACCOUNT_ID/);
     });
   });
 });

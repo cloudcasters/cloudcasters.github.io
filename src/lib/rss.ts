@@ -276,6 +276,10 @@ export function validateFeedEpisodes(episodes: readonly RssEpisodeInput[]): void
   const seenAudioUrls = new Map<string, string>();
 
   for (const ep of published) {
+    if (!(ep.pubDate instanceof Date) || Number.isNaN(ep.pubDate.getTime())) {
+      throw new Error(`Episode "${ep.slug}" has an invalid pubDate for RSS feed`);
+    }
+
     const guid = ep.guid.trim();
     if (!guid) {
       throw new Error(`Episode "${ep.slug}" is missing required guid for RSS feed`);
@@ -486,7 +490,10 @@ function renderRssChannelXml(opts: InternalChannelOptions): string {
     }
 
     if (ep.chapters && ep.chapters.length > 0) {
-      const chaptersUrl = resolveAbsoluteUrl(`/chapters/${ep.slug}.json`, normalizedSiteUrl);
+      const chaptersUrl = resolveAbsoluteUrl(
+        `/chapters/${encodeURIComponent(ep.slug)}.json`,
+        normalizedSiteUrl,
+      );
       itemLines.push(
         `      <podcast:chapters url="${escapeXml(chaptersUrl)}" type="application/json+chapters" />`,
       );

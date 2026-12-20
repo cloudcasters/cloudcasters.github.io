@@ -4,7 +4,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { getEpisodeSlugFromId } from '../content/schema';
 import { DEFAULT_LOCALE } from '../i18n/config';
-import { buildMasterRssXml, toRssEpisodeInput, validateFeedEpisodes } from '../lib/rss';
+import { buildMasterRssXml, toRssEpisodeInput } from '../lib/rss';
 
 export const GET: APIRoute = async ({ site }) => {
   const published = await getCollection(
@@ -14,7 +14,6 @@ export const GET: APIRoute = async ({ site }) => {
   const inputs = published.map((entry) =>
     toRssEpisodeInput(getEpisodeSlugFromId(entry.id), entry.data),
   );
-  validateFeedEpisodes(inputs);
 
   const xml = buildMasterRssXml({
     locale: DEFAULT_LOCALE,

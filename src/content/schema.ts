@@ -30,8 +30,8 @@ const safeHttpUrl = z
   .string()
   .trim()
   .url()
-  .refine((url) => url.startsWith('https://') || url.startsWith('http://'), {
-    message: 'URL must use http:// or https:// protocol',
+  .refine((url) => !/\s/.test(url) && (url.startsWith('https://') || url.startsWith('http://')), {
+    message: 'URL must use http:// or https:// protocol without whitespace',
   });
 
 const safeMediaOrImageUrl = z
@@ -64,9 +64,9 @@ const safeMediaOrImageUrl = z
 const durationPattern = /^(\d{1,2}:)?\d{1,2}:\d{2}$/;
 
 export const episodeResourceSchema = z.object({
-  title: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
   url: safeHttpUrl,
-  description: z.string().trim().optional(),
+  description: z.string().trim().max(500).optional(),
 });
 
 export const episodeChapterSchema = z.object({
@@ -99,7 +99,7 @@ export const episodePlatformLinksSchema = z
 
 export const episodeSchema = z
   .object({
-    title: z.string().trim().min(1),
+    title: z.string().trim().min(1).max(300),
     episodeNumber: z.number().int().positive(),
     season: z.number().int().positive().optional(),
     pubDate: z.coerce.date(),
@@ -111,7 +111,7 @@ export const episodeSchema = z
         message: 'duration must use valid clock bounds (< 60 minutes/seconds)',
       }),
     durationSeconds: z.number().int().nonnegative().optional(),
-    summary: z.string().trim().min(1),
+    summary: z.string().trim().min(1).max(4000),
     coverImage: safeMediaOrImageUrl,
     audioUrl: safeMediaOrImageUrl,
     audioLength: z.number().int().positive().max(MAX_AUDIO_LENGTH_BYTES).optional(),
@@ -129,9 +129,9 @@ export const episodeSchema = z
       .trim()
       .regex(/^[A-Za-z0-9_-]{6,20}$/, 'Invalid YouTube video ID')
       .optional(),
-    tags: z.array(z.string().trim().min(1)).default([]),
+    tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
     platformLinks: episodePlatformLinksSchema,
-    resources: z.array(episodeResourceSchema).default([]),
+    resources: z.array(episodeResourceSchema).max(50).default([]),
     takeaways: z.array(z.string().trim().min(1)).max(20).default([]),
     chapters: z.array(episodeChapterSchema).max(100).default([]),
     guests: z.array(episodeGuestSchema).max(10).default([]),
