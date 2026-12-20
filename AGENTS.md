@@ -1,12 +1,12 @@
 # Cloud Casters (`cloudcasters.github.io`)
 
-Static podcast website for **Cloud Casters** (pt-BR default, EN-ready), deployed to GitHub Pages.
+Static podcast website for **Cloud Casters** (`pt-br` default, `en`-ready), deployed to GitHub Pages.
 
 ## Tech Stack
 
 - **Framework**: Astro 5 (`output: 'static'`, Content Layer API, `ClientRouter` View Transitions)
-- **Interactive Islands**: Preact 10 (`@astrojs/preact`, `jsxImportSource: "preact"`)
-- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) + `--cc-*` CSS custom property design tokens
+- **Islands**: Preact 10 (`@astrojs/preact`, `jsxImportSource: "preact"`)
+- **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) + `--cc-*` design tokens (`@fontsource/poppins` self-hosted)
 - **Content**: MDX (`@astrojs/mdx`) validated with `astro/zod`
 - **Tooling**: Node.js 22, TypeScript 5 (`strict`), ESLint 9 flat config, Prettier (`prettier-plugin-astro`)
 - **Testing**: Vitest (`jsdom` + v8 coverage), Playwright (`desktop-chromium` & `mobile-chromium`) + `@axe-core/playwright`
@@ -15,66 +15,68 @@ Static podcast website for **Cloud Casters** (pt-BR default, EN-ready), deployed
 
 ```
 src/
+├── assets/images/             # Build-optimized studio imagery (`astro:assets` `<Image />`)
 ├── content.config.ts          # Astro Content Layer collection (`episodes`)
 ├── content/
 │   ├── schema.ts              # Zod frontmatter schema + `getEpisodeSlugFromId()`
 │   └── episodes/pt-br/        # Episode MDX files (`ep-NNN-slug.mdx`)
-├── data/site.ts               # Site metadata, subscribe platforms, host profiles
-├── i18n/                      # `config.ts`, `utils.ts` (`t()`, path/date/duration), `pt-br.ts`, `en.ts`
+├── data/site.ts               # Site metadata, subscribe platforms, topics bento, FAQ, hosts
+├── i18n/                      # `config.ts`, `utils.ts` (`t()`, paths/dates/durations), `pt-br.ts`, `en.ts`
 ├── layouts/BaseLayout.astro   # HTML shell, no-FOUC theme script, LGPD Consent Mode v2, ClientRouter, persistent islands
-├── components/                # `.astro` static UI + 3 Preact islands (`PersistentPlayer`, `MediaToggle`, `ConsentBanner`)
-├── lib/                       # `storage.ts`, `playerStore.ts`, `analytics.ts`, `seo.ts`
+├── components/                # `.astro` UI + 3 Preact islands (`PersistentPlayer`, `MediaToggle`, `ConsentBanner`)
+├── lib/                       # `storage.ts`, `playerStore.ts`, `analytics.ts`, `seo.ts`, `duration.ts`
 ├── pages/                     # `/`, `/episodios/`, `/episodios/[slug]/`, `/sobre/`, `/privacidade/`, `/404`
-└── styles/                    # `tokens.css` (light/dark `--cc-*` vars), `global.css` (Tailwind + `.cc-*` primitives)
-scripts/import-episodes.ts     # Idempotent RSS + YouTube -> MDX episode scaffolder
+└── styles/                    # `tokens.css` (Warm Paper light / Obsidian dark), `global.css` (Tailwind + `.cc-*`)
+public/images/                 # Unprocessed public assets referenced by URL (e.g. `/images/podcast-cover.png`)
+scripts/import-episodes.ts     # Non-destructive RSS + YouTube -> MDX scaffolder
 tests/                         # Vitest unit (`tests/unit/`) & script (`tests/scripts/`) tests + `setup.ts`
-e2e/                           # Playwright E2E + WCAG 2.1 AA specs (`e2e/fixtures/silent.mp3`)
+e2e/                           # Playwright E2E, characterization, and WCAG 2.1 AA specs (`e2e/fixtures/silent.mp3`)
+docs/                          # `SPEC.md`, `PLAN.md`, `WEBSITE.md`, `intents/`, `specs/` (load only relevant sections)
 .github/workflows/             # `ci.yml`, `deploy.yml` (GitHub Pages), `sync-episodes.yml` (weekly RSS -> PR)
 ```
 
-> Reference docs (`SPEC.md`, `PLAN.md`, `WEBSITE.md`) live in the repo root—read only the relevant section for a task; do not load them wholesale.
-
 ## Commands
 
-| Task                         | Command                                                         |
-| ---------------------------- | --------------------------------------------------------------- |
-| Dev server                   | `npm run dev`                                                   |
-| Static build                 | `npm run build`                                                 |
-| Preview built site (`dist/`) | `npm run preview`                                               |
-| Typecheck (Astro + TS)       | `npm run check`                                                 |
-| Lint / auto-fix              | `npm run lint` / `npm run lint:fix`                             |
-| Format check                 | `npm run format:check`                                          |
-| Unit + script tests          | `npm run test:unit` (`npm run test:unit:coverage` for coverage) |
-| E2E + WCAG AA tests          | `npm run build && npm run test:e2e`                             |
-| Full local suite             | `npm run format:check && npm run test:all`                      |
-| Import episodes from RSS     | `npm run import:episodes:dry` / `npm run import:episodes`       |
+| Task                     | Command                                                         |
+| ------------------------ | --------------------------------------------------------------- |
+| Dev server               | `npm run dev`                                                   |
+| Static build / preview   | `npm run build` / `npm run preview`                             |
+| Typecheck (Astro + TS)   | `npm run check`                                                 |
+| Lint / auto-fix          | `npm run lint` / `npm run lint:fix`                             |
+| Format check             | `npm run format:check`                                          |
+| Unit + script tests      | `npm run test:unit` (`npm run test:unit:coverage` for coverage) |
+| E2E + WCAG AA tests      | `npm run build && npm run test:e2e`                             |
+| Full CI-equivalent suite | `npm run format:check && npm run test:all`                      |
+| Import episodes from RSS | `npm run import:episodes:dry` / `npm run import:episodes`       |
 
 ## Conventions & Patterns
 
-- **Static-first Astro + Preact islands**: Default to `.astro` components. Use `.tsx` (`client:load`) only for stateful client islands (`PersistentPlayer`, `MediaToggle`, `ConsentBanner`). Import hooks from `preact/hooks` and use `class` (not `className`).
-- **Persistent islands & delegated actions**: `PersistentPlayer` (`transition:persist="cc-audio-player"`) and `ConsentBanner` (`transition:persist="cc-consent-banner"`) survive `ClientRouter` navigations. Static pages trigger playback via delegated `data-play-episode` buttons (see `src/components/EpisodeCard.astro`) and consent modal via `data-open-consent`.
+- **Static-first Astro + Preact islands**: Default to `.astro` components. Use `.tsx` (`client:load`) only for stateful islands (`PersistentPlayer`, `MediaToggle`, `ConsentBanner`). Import hooks from `preact/hooks` and use `class` (not `className`).
+- **Persistent islands & delegated actions**: `PersistentPlayer` (`transition:persist="cc-audio-player"`) and `ConsentBanner` (`transition:persist="cc-consent-banner"`) survive `ClientRouter` navigations. Static pages trigger actions via delegated attributes: `data-play-episode`, `data-chapter-jump`, `data-open-consent`, `data-track-subscribe`, and `data-track-resource`.
 - **State, storage & events**:
-  - Persist browser state only through `src/lib/storage.ts` (`cc-theme`, `cc-consent`, `cc-player-state`), which validates schemas and falls back to in-memory storage when `localStorage` is restricted.
-  - Manage audio state via `playerStore` (`src/lib/playerStore.ts`). Cross-island signals use `window` `CustomEvent`s prefixed with `cc:` (`cc:theme-change`, `cc:consent-change`, `cc:media-mode-toggle`, `cc:video-telemetry`).
-  - Send GA4 events only via typed `trackEvent()` in `src/lib/analytics.ts` or delegated `data-track-subscribe` / `data-track-resource` attributes.
-- **Styling & theming**: Prefer `--cc-*` tokens from `src/styles/tokens.css` and `.cc-*` primitives from `src/styles/global.css`. Never hardcode light-only colors; verify contrast in both `data-theme="light"` and `data-theme="dark"`.
-- **Content & i18n**: Query episodes with `getCollection('episodes', ({ data }) => data.locale === locale && !data.draft)` and derive slugs with `getEpisodeSlugFromId(entry.id)`. Route every UI string through `t(locale, key)` (`src/i18n/utils.ts`).
-- **Code style**: Prettier enforces `singleQuote: true`, `semi: true`, `trailingComma: 'all'`, `printWidth: 100`. Prefix intentionally unused parameters/variables with `_`.
+  - Persist browser state only via `src/lib/storage.ts` (`cc-theme`, `cc-consent`, `cc-player-state`), which validates schemas, caps stored positions at 200, and falls back to in-memory storage when `localStorage` is restricted.
+  - Validate any parsed `ActiveEpisodeSnapshot` JSON from DOM `data-*` attributes with `parseActiveEpisodeSnapshot()` before passing it to `playerStore`.
+  - Manage playback via `playerStore` (`src/lib/playerStore.ts`, including `playEpisodeAt()` for chapter jumps/scrubbing). Cross-island signals use `window` `CustomEvent`s prefixed with `cc:` (`cc:theme-change`, `cc:consent-change`, `cc:media-mode-toggle`, `cc:video-telemetry`).
+  - Send GA4 events only through typed `trackEvent()` in `src/lib/analytics.ts` or delegated `data-track-*` attributes.
+- **Styling & theming**: Use `--cc-*` tokens from `src/styles/tokens.css` and `.cc-*` primitives from `src/styles/global.css` (`@custom-variant dark` binds `dark:*` to `html[data-theme="dark"]`). Never hardcode light-only colors.
+- **Content & i18n**: Query episodes with `getCollection('episodes', ({ data }) => data.locale === locale && !data.draft)` and derive slugs with `getEpisodeSlugFromId(entry.id)`. Route all UI copy through `t(locale, key)` (`src/i18n/utils.ts`).
+- **Code style**: Prettier enforces `singleQuote: true`, `semi: true`, `trailingComma: 'all'`, `printWidth: 100`. Prefix intentionally unused vars/params with `_`.
 
 Example pattern — delegated play button + View Transition-safe Astro script:
 
 ```astro
 <button
   type="button"
-  class="cc-btn-primary"
+  class="cc-circle-play-btn"
   data-play-episode={JSON.stringify(snapshot)}
   data-play-episode-slug={slug}
   data-play-surface="card"
   data-label-play={t(locale, 'episodes.playEpisode')}
   data-label-pause={t(locale, 'episodes.pauseEpisode')}
+  data-playing="false"
   aria-pressed="false"
 >
-  <span data-play-label>{t(locale, 'episodes.playEpisode')}</span>
+  <span class="sr-only" data-play-label>{t(locale, 'episodes.playEpisode')}</span>
 </button>
 
 <script>
@@ -91,19 +93,20 @@ Example pattern — delegated play button + View Transition-safe Astro script:
 
 ## Gotchas (What Newcomers Get Wrong)
 
-1. **`test:e2e` tests `dist/`, not live source**: Playwright's `webServer` runs `astro preview`, so you **must** run `npm run build` before `npm run test:e2e`.
-2. **CI checks formatting, `test:all` does not**: `npm run test:all` omits `npm run format:check`, which CI runs first and fails on. Always run both before pushing.
-3. **Astro View Transitions drop naive event listeners**: Because `BaseLayout.astro` enables `<ClientRouter />`, scripts in `.astro` files must re-bind on `astro:page-load` with an idempotency guard (`dataset.bound = 'true'`). Do not remove the inline `<head>` theme/consent scripts (`astro:before-swap` prevents dark-mode FOUC) or `transition:persist` on the player/banner.
-4. **Strict i18n key parity**: `src/i18n/en.ts` is typed against `TranslationKey` from `src/i18n/pt-br.ts` and asserted by `tests/unit/i18n.test.ts`. Adding a key to one file without the other breaks both `npm run check` and `npm run test:unit`. Also note `i18nConfig.showSwitcher` is intentionally `false` in v1 (`pt-br` routes are unprefixed).
-5. **Dark-mode WCAG AA contrast**: `e2e/a11y.spec.ts` runs axe-core across every route in both `light` and `dark` modes and fails on any serious/critical violation. Use `--cc-accent-text` (not `--cc-accent-primary`) for indigo text/links so contrast stays ≥ 4.5:1 in dark mode.
-6. **LGPD Consent Mode v2 is default-denied**: `BaseLayout.astro` initializes `gtag('consent', 'default', { analytics_storage: 'denied', ... })` before loading GA4 (`PUBLIC_GA4_MEASUREMENT_ID`). Never load analytics granted by default or hardcode a measurement ID.
-7. **Audio/Video mutual pause & lazy YouTube**: `MediaToggle.tsx` mounts the `youtube-nocookie.com` iframe lazily only when the Video tab is selected and pauses audio via `playerStore.notifyVideoStarted()` (and vice versa via `playerStore.onAudioStarted()`). Don't render YouTube iframes eagerly.
-8. **Shared singletons in unit tests**: `tests/setup.ts` polyfills `localStorage` for Node 25+. Any test touching storage, player state, or analytics must reset singletons in `beforeEach` (`localStorage.clear()`, `resetMemoryStorageFallback()`, `playerStore.close()`, `resetAnalyticsForTests()`).
-9. **RSS importer is intentionally non-destructive**: `scripts/import-episodes.ts` skips existing files matching either slug or `episodeNumber` so manual show notes aren't overwritten.
-10. **Domain config split**: `CNAME` is set to `cloudcasters.org`, while `astro.config.mjs` (`site`) and `src/data/site.ts` (`SITE.siteUrl`) currently use `https://cloudcasters.github.io`. Keep canonical/sitemap/JSON-LD URLs consistent if updating the domain.
+1. **`test:e2e` tests `dist/`, not live source**: Playwright's `webServer` runs `astro preview`, so always run `npm run build` before `npm run test:e2e`.
+2. **CI checks formatting, `test:all` does not**: `npm run test:all` skips `npm run format:check`, which CI runs first. Always run both before pushing.
+3. **Astro View Transitions drop naive listeners**: Because `BaseLayout.astro` enables `<ClientRouter />`, `.astro` scripts must re-bind on `astro:page-load` with a `dataset.bound = 'true'` guard (and guard document/window listeners with a `window.__cc*Bound` flag). Keep the inline `<head>` theme (`astro:before-swap`) and consent scripts intact.
+4. **Strict-mode E2E & characterization contracts**: `e2e/characterization.spec.ts` asserts unique DOM hooks per page (`[data-theme-toggle]`, `[data-open-consent]`, `[data-hero-play]` on `/`, single `[data-track-subscribe="spotify"]` on `/` and `/sobre/`) and zero horizontal overflow on desktop/mobile. Use `overflow-x: clip` (not `overflow: hidden`) on `.cc-hero-shell` so sticky children still work.
+5. **Dark-mode WCAG AA contrast**: `e2e/a11y.spec.ts` runs axe-core across every route in both `light` and `dark` modes and fails on any serious/critical violation. Use `--cc-accent-text` (not `--cc-accent-primary` or `--cc-accent-glow`) for amber accent text/links so contrast stays ≥ 4.5:1 in both themes.
+6. **Strict i18n key parity**: `src/i18n/en.ts` is typed against `TranslationKey` from `src/i18n/pt-br.ts` and verified by `tests/unit/i18n.test.ts`. Adding a key to only one locale breaks `npm run check` and `npm run test:unit`. `i18nConfig.showSwitcher` stays `false` in v1 (`pt-br` routes are unprefixed).
+7. **LGPD Consent Mode v2 is default-denied**: `BaseLayout.astro` sets `analytics_storage: 'denied'` before loading GA4 (`PUBLIC_GA4_MEASUREMENT_ID`). Never default consent to granted or hardcode a measurement ID. Note `ConsentBanner` renders in both `mode="banner"` (`BaseLayout.astro`) and `mode="inline"` (`/privacidade/`).
+8. **Episode-scoped `MediaToggle` & lazy YouTube**: `MediaToggle.tsx` isolates inline playback state to its own episode, mounts `youtube-nocookie.com` lazily only on the Video tab, and mutually pauses audio/video via `playerStore.notifyVideoStarted()` / `playerStore.onAudioStarted()`. Audio-only episodes omit the tablist and render `[data-audio-only-card]` + `[data-detail-audio-play]`.
+9. **Shared singletons in unit tests**: `tests/setup.ts` polyfills `localStorage` for Node 25+. Reset singletons in `beforeEach` (`localStorage.clear()`, `resetMemoryStorageFallback()`, `playerStore.close()`, `resetAnalyticsForTests()`, `resetYoutubeApiLoaderForTests()`).
+10. **Schema limits, JSON-LD escaping & non-destructive RSS sync**: `src/content/schema.ts` caps `takeaways` (20), `chapters` (100, clock-validated via `isValidClockDuration`), and `guests` (10), and rejects protocol-relative `//` URLs. `SeoHead.astro` escapes `<` as `\u003c` in JSON-LD. `scripts/import-episodes.ts` intentionally skips existing slugs/episode numbers so manual show notes aren't overwritten.
+11. **Domain config split**: `CNAME` is `cloudcasters.org`, while `astro.config.mjs` (`site`) and `src/data/site.ts` (`SITE.siteUrl`) currently use `https://cloudcasters.github.io`. Keep canonical, sitemap, and JSON-LD URLs in sync if changing domains.
 
 ## Boundaries
 
-- Never commit `.env*` files, secrets, or generated output (`dist/`, `.astro/`, `coverage/`, `playwright-report/`, `test-results/`).
-- Never bypass `src/content/schema.ts` validation (`http(s)` URLs, `MM:SS`/`H:MM:SS` duration format, `youtubeId` regex) or commit unverified third-party scripts.
-- Run `npm run format:check && npm run test:all` before finishing changes that touch source, styles, or content.
+- Never commit `.env*` files, secrets, or build/test outputs (`dist/`, `.astro/`, `coverage/`, `playwright-report/`, `test-results/`).
+- Never bypass `src/content/schema.ts` or `parseActiveEpisodeSnapshot()` URL/schema validation, or add unverified third-party scripts.
+- Run `npm run format:check && npm run test:all` before finishing changes to source, styles, or content.
