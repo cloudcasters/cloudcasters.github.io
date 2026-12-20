@@ -3,10 +3,11 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import MediaToggle from '../../components/MediaToggle';
 import SubscribeBar from '../../components/SubscribeBar.astro';
 import { getEpisodeSlugFromId, parseDurationToSeconds } from '../../content/schema';
-import { SITE } from '../../data/site';
+import { getPodcastCategoryMeta, SITE } from '../../data/site';
 import { DEFAULT_LOCALE } from '../../i18n/config';
 import { formatEpisodeDate, getEpisodePath, getPagePath, t } from '../../i18n/utils';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { compareEpisodesNewestFirst } from '../../lib/rss';
 import type { ActiveEpisodeSnapshot } from '../../lib/storage';
 
 interface NavEpisode {
@@ -24,13 +25,24 @@ interface Props {
 
 export async function getStaticPaths() {
   const locale = DEFAULT_LOCALE;
-  const chronological = (
+  const newestFirst = (
     await getCollection('episodes', ({ data }) => data.locale === locale && !data.draft)
-  ).sort(
-    (a, b) =>
-      a.data.episodeNumber - b.data.episodeNumber ||
-      a.data.pubDate.getTime() - b.data.pubDate.getTime(),
+  ).sort((a, b) =>
+    compareEpisodesNewestFirst(
+      {
+        pubDate: a.data.pubDate,
+        episodeNumber: a.data.episodeNumber,
+        slug: getEpisodeSlugFromId(a.id),
+      },
+      {
+        pubDate: b.data.pubDate,
+        episodeNumber: b.data.episodeNumber,
+        slug: getEpisodeSlugFromId(b.id),
+      },
+    ),
   );
+  // Exact oldest-first inverse so prevEpisode is older and nextEpisode is newer
+  const chronological = newestFirst.slice().reverse();
 
   return chronological.map((entry, index) => {
     const slug = getEpisodeSlugFromId(entry.id);
@@ -86,6 +98,7 @@ const platformOverrides = data.platformLinks
   : undefined;
 
 const primaryTag = data.tags[0];
+const categoryMeta = getPodcastCategoryMeta(data.category, locale);
 const hostNames = SITE.hosts.map((h) => h.name).join(' & ');
 const coverBadge =
   data.season !== undefined
@@ -152,6 +165,14 @@ const coverBadge =
 
             <div class="cc-detail-meta-bar">
               <span>{t(locale, 'episode.numberLabel', { number: data.episodeNumber })}</span>
+              <span aria-hidden="true">·</span>
+              <a
+                href={`${getPagePath(locale, 'episodes')}?category=${encodeURIComponent(data.category)}`}
+                class="cc-detail-category-pill"
+                data-episode-category={data.category}
+              >
+                {categoryMeta.name}
+              </a>
               <span aria-hidden="true">·</span>
               <time datetime={data.pubDate.toISOString()}>
                 {formatEpisodeDate(locale, data.pubDate)}
@@ -521,6 +542,22 @@ const coverBadge =
     gap: 0.45rem;
     font-size: 0.8125rem;
     color: var(--cc-text-secondary);
+  }
+
+  .cc-detail-category-pill {
+    padding: 0.125rem 0.55rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface-subtle);
+    color: var(--cc-text-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .cc-detail-category-pill:hover {
+    border-color: var(--cc-accent-border);
+    color: var(--cc-accent-text);
   }
 
   .cc-detail-tag {

@@ -5,23 +5,36 @@ import studioHero from '../assets/images/studio-hero.png';
 import EpisodeCard from '../components/EpisodeCard.astro';
 import SubscribeBar from '../components/SubscribeBar.astro';
 import { getEpisodeSlugFromId } from '../content/schema';
-import { SITE, type HostProfile } from '../data/site';
+import { getPodcastCategoryMeta, SITE, type HostProfile } from '../data/site';
 import { DEFAULT_LOCALE } from '../i18n/config';
 import { formatEpisodeDate, getEpisodePath, getPagePath, t } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { compareEpisodesNewestFirst } from '../lib/rss';
 import type { ActiveEpisodeSnapshot } from '../lib/storage';
 
 const locale = DEFAULT_LOCALE;
 
 const publishedEpisodes = (
   await getCollection('episodes', ({ data }) => data.locale === locale && !data.draft)
-).sort(
-  (a, b) =>
-    b.data.episodeNumber - a.data.episodeNumber ||
-    b.data.pubDate.getTime() - a.data.pubDate.getTime(),
+).sort((a, b) =>
+  compareEpisodesNewestFirst(
+    {
+      pubDate: a.data.pubDate,
+      episodeNumber: a.data.episodeNumber,
+      slug: getEpisodeSlugFromId(a.id),
+    },
+    {
+      pubDate: b.data.pubDate,
+      episodeNumber: b.data.episodeNumber,
+      slug: getEpisodeSlugFromId(b.id),
+    },
+  ),
 );
 
 const latestEpisode = publishedEpisodes[0] ?? null;
+const latestCategoryMeta = latestEpisode
+  ? getPodcastCategoryMeta(latestEpisode.data.category, locale)
+  : null;
 const homeListEpisodes = publishedEpisodes.slice(0, 5);
 const miniPreviewEpisodes = publishedEpisodes.slice(0, 2);
 
@@ -131,6 +144,14 @@ const episodesPath = getPagePath(locale, 'episodes');
                   {t(locale, 'episode.numberLabel', { number: latestEpisode.data.episodeNumber })} ·{' '}
                   {t(locale, 'home.latestBadge')}
                 </span>
+                {latestCategoryMeta && (
+                  <span
+                    class="cc-hero-new-pill"
+                    data-episode-category={latestEpisode.data.category}
+                  >
+                    {latestCategoryMeta.name}
+                  </span>
+                )}
                 <time datetime={latestEpisode.data.pubDate.toISOString()}>
                   {formatEpisodeDate(locale, latestEpisode.data.pubDate)}
                 </time>
@@ -347,6 +368,7 @@ const episodesPath = getPagePath(locale, 'episodes');
                   duration={entry.data.duration}
                   coverImage={entry.data.coverImage}
                   audioUrl={entry.data.audioUrl}
+                  category={entry.data.category}
                   tags={entry.data.tags}
                   hasVideo={Boolean(entry.data.youtubeId)}
                   surface="card"

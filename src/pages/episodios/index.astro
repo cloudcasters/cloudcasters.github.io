@@ -3,19 +3,34 @@ import { getCollection } from 'astro:content';
 import EpisodeCard from '../../components/EpisodeCard.astro';
 import SubscribeBar from '../../components/SubscribeBar.astro';
 import { getEpisodeSlugFromId } from '../../content/schema';
+import { getPodcastCategoryMeta } from '../../data/site';
 import { DEFAULT_LOCALE } from '../../i18n/config';
 import { getPagePath, t } from '../../i18n/utils';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { compareEpisodesNewestFirst } from '../../lib/rss';
 
 const locale = DEFAULT_LOCALE;
 
 const episodes = (
   await getCollection('episodes', ({ data }) => data.locale === locale && !data.draft)
-).sort(
-  (a, b) =>
-    b.data.episodeNumber - a.data.episodeNumber ||
-    b.data.pubDate.getTime() - a.data.pubDate.getTime(),
+).sort((a, b) =>
+  compareEpisodesNewestFirst(
+    {
+      pubDate: a.data.pubDate,
+      episodeNumber: a.data.episodeNumber,
+      slug: getEpisodeSlugFromId(a.id),
+    },
+    {
+      pubDate: b.data.pubDate,
+      episodeNumber: b.data.episodeNumber,
+      slug: getEpisodeSlugFromId(b.id),
+    },
+  ),
 );
+
+const categories = Array.from(new Set(episodes.map((ep) => ep.data.category)))
+  .sort((a, b) => a.localeCompare(b))
+  .map((slug) => getPodcastCategoryMeta(slug, locale));
 
 const seasons = Array.from(
   new Set(episodes.map((ep) => ep.data.season).filter((s): s is number => typeof s === 'number')),
@@ -102,6 +117,33 @@ function normalizeForSearch(value: string): string {
               </p>
             </div>
 
+            {categories.length > 0 && (
+              <div
+                class="cc-chip-group"
+                role="group"
+                aria-label={t(locale, 'episodes.filterCategoryLabel')}
+              >
+                <button
+                  type="button"
+                  class="cc-filter-chip is-selected"
+                  data-filter-category="all"
+                  aria-pressed="true"
+                >
+                  {t(locale, 'episodes.filterAll')}
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    type="button"
+                    class="cc-filter-chip"
+                    data-filter-category={cat.slug}
+                    aria-pressed="false"
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {seasons.length > 0 && (
               <div class="cc-chip-group" role="group" aria-label="Temporadas">
                 <button
@@ -152,12 +194,14 @@ function normalizeForSearch(value: string): string {
           <div class="mt-8 flex flex-col gap-3.5" data-episodes-grid>
             {episodes.map((entry) => {
               const slug = getEpisodeSlugFromId(entry.id);
+              const categoryMeta = getPodcastCategoryMeta(entry.data.category, locale);
               const searchBlob = normalizeForSearch(
-                `${entry.data.title} ${entry.data.summary} ${entry.data.tags.join(' ')}`,
+                `${entry.data.title} ${entry.data.summary} ${entry.data.category} ${categoryMeta.name} ${entry.data.tags.join(' ')}`,
               );
               return (
                 <div
                   data-episode-item
+                  data-category={entry.data.category}
                   data-season={entry.data.season !== undefined ? String(entry.data.season) : ''}
                   data-tags={entry.data.tags.join(',')}
                   data-search-text={searchBlob}
@@ -172,6 +216,7 @@ function normalizeForSearch(value: string): string {
                     duration={entry.data.duration}
                     coverImage={entry.data.coverImage}
                     audioUrl={entry.data.audioUrl}
+                    category={entry.data.category}
                     tags={entry.data.tags}
                     hasVideo={Boolean(entry.data.youtubeId)}
                     surface="card"
@@ -210,6 +255,21 @@ function normalizeForSearch(value: string): string {
     episodes.length > 0 && (
       <section class="cc-archive-platforms">
         <div class="cc-container">
+          <div class="cc-rss-feeds-bar" data-rss-feeds-bar>
+            <span class="cc-rss-feeds-label">{t(locale, 'episodes.rssFeedsHeading')}:</span>
+            <a href="/rss.xml" class="cc-rss-feed-link" data-rss-feed-link="all">
+              {t(locale, 'episodes.rssMasterFeed')}
+            </a>
+            {categories.map((cat) => (
+              <a
+                href={`/rss/${cat.slug}.xml`}
+                class="cc-rss-feed-link"
+                data-rss-feed-link={cat.slug}
+              >
+                {t(locale, 'episodes.rssCategoryFeed', { category: cat.name })}
+              </a>
+            ))}
+          </div>
           <SubscribeBar locale={locale} placement="footer" variant="strip" />
         </div>
       </section>
@@ -351,9 +411,48 @@ function normalizeForSearch(value: string): string {
     padding-block: 2.75rem;
     border-top: 1px solid var(--cc-border-subtle);
   }
+
+  .cc-rss-feeds-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .cc-rss-feeds-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--cc-text-muted);
+  }
+
+  .cc-rss-feed-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--cc-radius-pill);
+    border: 1px solid var(--cc-border-subtle);
+    background: var(--cc-bg-surface);
+    color: var(--cc-accent-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .cc-rss-feed-link:hover {
+    border-color: var(--cc-accent-border);
+    background: var(--cc-accent-soft);
+  }
 </style>
 
 <script>
+  declare global {
+    interface Window {
+      __ccArchiveFiltersBound?: boolean;
+    }
+  }
+
   function foldDiacritics(input: string): string {
     return input
       .slice(0, 120)
@@ -370,6 +469,7 @@ function normalizeForSearch(value: string): string {
     }
     root.dataset.bound = 'true';
 
+    let selectedCategory = 'all';
     let selectedSeason = 'all';
     let selectedTag = 'all';
     let searchQuery = '';
@@ -382,13 +482,23 @@ function normalizeForSearch(value: string): string {
     const countTemplate = root.dataset.countTemplate ?? '{visible} / {total}';
     const totalCount = Number(root.dataset.totalCount ?? items.length);
 
+    const categoryButtons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-filter-category]'),
+    );
     const seasonButtons = Array.from(
       root.querySelectorAll<HTMLButtonElement>('[data-filter-season]'),
     );
     const tagButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-filter-tag]'));
 
-    // Read optional ?tag= query parameter (e.g., from Homepage Topics Bento links)
+    // Read optional ?category= and ?tag= query parameters
     const params = new URLSearchParams(window.location.search);
+    const requestedCategory = params.get('category')?.slice(0, 40).trim();
+    if (
+      requestedCategory &&
+      categoryButtons.some((btn) => btn.dataset.filterCategory === requestedCategory)
+    ) {
+      selectedCategory = requestedCategory;
+    }
     const requestedTag = params.get('tag')?.slice(0, 64).trim();
     if (requestedTag && tagButtons.some((btn) => btn.dataset.filterTag === requestedTag)) {
       selectedTag = requestedTag;
@@ -399,14 +509,16 @@ function normalizeForSearch(value: string): string {
       const foldedQuery = foldDiacritics(searchQuery);
 
       for (const item of items) {
+        const itemCategory = item.dataset.category ?? '';
         const itemSeason = item.dataset.season ?? '';
         const itemTags = (item.dataset.tags ?? '').split(',').filter(Boolean);
         const searchText = item.dataset.searchText ?? '';
 
+        const matchesCategory = selectedCategory === 'all' || itemCategory === selectedCategory;
         const matchesSeason = selectedSeason === 'all' || itemSeason === selectedSeason;
         const matchesTag = selectedTag === 'all' || itemTags.includes(selectedTag);
         const matchesSearch = !foldedQuery || searchText.includes(foldedQuery);
-        const visible = matchesSeason && matchesTag && matchesSearch;
+        const visible = matchesCategory && matchesSeason && matchesTag && matchesSearch;
 
         item.hidden = !visible;
         if (visible) {
@@ -424,6 +536,12 @@ function normalizeForSearch(value: string): string {
           .replace('{total}', String(totalCount));
       }
 
+      for (const btn of categoryButtons) {
+        const active = btn.dataset.filterCategory === selectedCategory;
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+
       for (const btn of seasonButtons) {
         const active = btn.dataset.filterSeason === selectedSeason;
         btn.classList.toggle('is-selected', active);
@@ -436,6 +554,13 @@ function normalizeForSearch(value: string): string {
         btn.setAttribute('aria-pressed', String(active));
       }
     };
+
+    for (const btn of categoryButtons) {
+      btn.addEventListener('click', () => {
+        selectedCategory = btn.dataset.filterCategory ?? 'all';
+        applyFilters();
+      });
+    }
 
     for (const btn of seasonButtons) {
       btn.addEventListener('click', () => {
@@ -457,6 +582,7 @@ function normalizeForSearch(value: string): string {
     });
 
     clearBtn?.addEventListener('click', () => {
+      selectedCategory = 'all';
       selectedSeason = 'all';
       selectedTag = 'all';
       searchQuery = '';
@@ -469,6 +595,9 @@ function normalizeForSearch(value: string): string {
     applyFilters();
   }
 
-  document.addEventListener('astro:page-load', () => bindArchiveFilters());
+  if (!window.__ccArchiveFiltersBound) {
+    window.__ccArchiveFiltersBound = true;
+    document.addEventListener('astro:page-load', () => bindArchiveFilters());
+  }
   bindArchiveFilters();
 </script>

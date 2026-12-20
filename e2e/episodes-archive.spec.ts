@@ -67,4 +67,41 @@ test.describe('Episodes Archive (/episodios/)', () => {
     await expect(page.locator('[data-episode-item]:visible')).toHaveCount(2);
     await expect(search).toHaveValue('');
   });
+
+  test('filters by podcast category, supports ?category= deep link, searches by category, and exposes per-category RSS links', async ({
+    page,
+  }) => {
+    await page.goto('/episodios/?category=xp');
+
+    await expect(page.locator('[data-episode-item]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-episode-item]:visible').first()).toContainText(
+      'Cloud Casters XP',
+    );
+
+    // Switch to all categories and filter via search for "xp"
+    await page.locator('[data-filter-category="all"]').click();
+    await expect(page.locator('[data-episode-item]:visible')).toHaveCount(2);
+
+    const search = page.locator('[data-archive-search]');
+    await search.fill('xp');
+    await expect(page.locator('[data-episode-item]:visible')).toHaveCount(1);
+
+    // Clear filters resets category + search
+    await page.locator('[data-filter-category="cloudcasters"]').click();
+    await expect(page.locator('[data-filter-empty]')).toBeVisible();
+    await page.locator('[data-clear-filters]').click();
+    await expect(page.locator('[data-episode-item]:visible')).toHaveCount(2);
+
+    // Per-category RSS links are visible on /episodios/
+    const rssBar = page.locator('[data-rss-feeds-bar]');
+    await expect(rssBar.locator('[data-rss-feed-link="all"]')).toHaveAttribute('href', '/rss.xml');
+    await expect(rssBar.locator('[data-rss-feed-link="cloudcasters"]')).toHaveAttribute(
+      'href',
+      '/rss/cloudcasters.xml',
+    );
+    await expect(rssBar.locator('[data-rss-feed-link="xp"]')).toHaveAttribute(
+      'href',
+      '/rss/xp.xml',
+    );
+  });
 });
