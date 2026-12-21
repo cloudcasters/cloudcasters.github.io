@@ -178,20 +178,6 @@ export const SITE = {
       },
     },
     {
-      id: 'inteligencia-artificial',
-      tag: 'ai',
-      kind: 'standard',
-      title: {
-        'pt-br': 'Inteligência Artificial & GenAI',
-        en: 'Artificial Intelligence & GenAI',
-      },
-      description: {
-        'pt-br':
-          'Modelos fundacionais, agentes, IA generativa e como levar cargas de trabalho de IA do protótipo à produção na nuvem.',
-        en: 'Foundation models, agents, generative AI, and taking AI workloads from prototype to cloud production.',
-      },
-    },
-    {
       id: 'cloud-native',
       tag: 'cloud',
       kind: 'standard',
