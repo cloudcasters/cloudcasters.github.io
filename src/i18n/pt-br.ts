@@ -54,7 +54,7 @@ export const ptBr = {
   'home.audienceTitlePrefix': 'Feito para quem',
   'home.audienceTitleAccent': 'constrói e opera',
   'home.audienceSubtitle':
-    'Se você projeta, escala ou sustenta software em produção, este espaço é para você.',
+    'Se você projeta, escala, implementa, sustenta ou de alguma forma (direta ou indireta) faz parte do ciclo de vida de software em produção, este espaço é para você.',
   'home.faqEyebrow': 'Dúvidas comuns',
   'home.faqTitlePrefix': 'Perguntas',
   'home.faqTitleAccent': 'frequentes',

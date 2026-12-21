@@ -37,6 +37,7 @@ export function loadPtBrCatalog(): {
   withResources: CatalogEpisode;
   xpEpisode: CatalogEpisode;
   finopsEpisodes: CatalogEpisode[];
+  aiEpisodes: CatalogEpisode[];
   categories: string[];
 } {
   const dir = resolve(process.cwd(), 'src/content/episodes/pt-br');
@@ -95,6 +96,7 @@ export function loadPtBrCatalog(): {
     withResources,
     xpEpisode,
     finopsEpisodes: published.filter((ep) => ep.data.tags.includes('finops')),
+    aiEpisodes: published.filter((ep) => ep.data.tags.includes('ai')),
     categories: Array.from(new Set(published.map((ep) => ep.data.category))).sort(),
   };
 }

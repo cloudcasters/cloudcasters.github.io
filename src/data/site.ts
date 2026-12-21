@@ -71,7 +71,7 @@ export const SITE = {
   siteUrl: 'https://cloudcasters.org',
   rssFeedUrl: 'https://cloudcasters.org/rss.xml',
   mediaBaseUrl: 'https://pub-7ed25cc5e9064788bdd225755fb863d9.r2.dev',
-  youtubeChannelUrl: 'https://www.youtube.com/@cloudcasters',
+  youtubeChannelUrl: 'https://www.youtube.com/channel/UClDeebNSDBBr9SkdqkS7bjQ',
   defaultCoverImage: '/images/podcast-cover.png',
   rssCoverImage: '/images/podcast-cover-rss.png',
   podcast: {
@@ -111,8 +111,8 @@ export const SITE = {
   } satisfies Record<string, PodcastCategoryConfig>,
   tagline: {
     'pt-br':
-      'Conversas técnicas, diretas ao ponto, sobre arquitetura cloud, engenharia moderna e sistemas distribuídos em produção.',
-    en: 'Direct technical conversations on cloud architecture, modern engineering, and distributed systems in production.',
+      'Conversas técnicas, diretas ao ponto, sobre arquitetura cloud, Inteligência Artificial, engenharia moderna e sistemas distribuídos.',
+    en: 'Direct technical conversations on cloud architecture, Artificial Intelligence, modern engineering, and distributed systems.',
   } satisfies Record<Locale, string>,
   description: {
     'pt-br':
@@ -164,6 +164,34 @@ export const SITE = {
       },
     },
     {
+      id: 'inteligencia-artificial',
+      tag: 'ai',
+      kind: 'standard',
+      title: {
+        'pt-br': 'Inteligência Artificial & GenAI',
+        en: 'Artificial Intelligence & GenAI',
+      },
+      description: {
+        'pt-br':
+          'Modelos fundacionais, agentes, IA generativa e como levar cargas de trabalho de IA do protótipo à produção na nuvem.',
+        en: 'Foundation models, agents, generative AI, and taking AI workloads from prototype to cloud production.',
+      },
+    },
+    {
+      id: 'inteligencia-artificial',
+      tag: 'ai',
+      kind: 'standard',
+      title: {
+        'pt-br': 'Inteligência Artificial & GenAI',
+        en: 'Artificial Intelligence & GenAI',
+      },
+      description: {
+        'pt-br':
+          'Modelos fundacionais, agentes, IA generativa e como levar cargas de trabalho de IA do protótipo à produção na nuvem.',
+        en: 'Foundation models, agents, generative AI, and taking AI workloads from prototype to cloud production.',
+      },
+    },
+    {
       id: 'cloud-native',
       tag: 'cloud',
       kind: 'standard',
@@ -210,17 +238,35 @@ export const SITE = {
     'pt-br': [
       'Arquitetos Cloud',
       'Engenheiros de Software',
+      'AI Engineers',
+      'Engenheiros de Dados',
       'SREs & DevOps',
-      'Tech Leads & Staff Engineers',
       'Platform Engineers',
+      'Cybersecurity & SecOps',
+      'Tech Leads & Staff Engineers',
+      'Engineering Managers',
+      'Product Managers',
+      'Consultores de Tecnologia',
+      'CTOs',
+      'CIOs',
+      'Business Development',
       'Quem opera sistemas em produção',
     ],
     en: [
       'Cloud Architects',
       'Software Engineers',
+      'AI Engineers',
+      'Data Engineers',
       'SREs & DevOps',
-      'Tech Leads & Staff Engineers',
       'Platform Engineers',
+      'Cybersecurity & SecOps',
+      'Tech Leads & Staff Engineers',
+      'Engineering Managers',
+      'Product Managers',
+      'Tech Consultants',
+      'CTOs',
+      'CIOs',
+      'Business Development',
       'Production System Builders',
     ],
   } satisfies Record<Locale, readonly string[]>,
@@ -339,6 +385,11 @@ export const SITE = {
       id: 'rss',
       labelKey: 'subscribe.rss',
       url: 'https://cloudcasters.org/rss.xml',
+    },
+    {
+      id: 'youtube',
+      labelKey: 'subscribe.youtube',
+      url: 'https://www.youtube.com/channel/UClDeebNSDBBr9SkdqkS7bjQ',
     },
   ] satisfies SubscribePlatform[],
   hosts: [

@@ -28,6 +28,13 @@ test.describe('Episodes Archive (/episodios/)', () => {
       catalog.finopsEpisodes.length,
     );
 
+    // Filter by #ai -> only ai-tagged episodes remain visible
+    await page.locator('[data-filter-tag="ai"]').click();
+    await expect(page.locator('[data-episode-item]:visible')).toHaveCount(
+      catalog.aiEpisodes.length,
+    );
+    expect(catalog.aiEpisodes.length).toBeGreaterThan(0);
+
     // Reset via "Todos" tag chip
     await page.locator('[data-filter-tag="all"]').click();
     await expect(page.locator('[data-episode-item]:visible')).toHaveCount(totalPublished);

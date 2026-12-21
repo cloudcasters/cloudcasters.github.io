@@ -65,7 +65,12 @@ test.describe('Home page (/)', () => {
   }) => {
     await page.goto('/');
 
-    await expect(page.locator('[data-topics-bento]')).toBeVisible();
+    const topicsBento = page.locator('[data-topics-bento]');
+    await expect(topicsBento).toBeVisible();
+    await expect(topicsBento.locator('.cc-bento-card')).toHaveCount(6);
+    const aiLink = topicsBento.locator('a[href="/episodios/?tag=ai"]');
+    await expect(aiLink).toBeVisible();
+    await expect(aiLink).toContainText('#ai');
 
     const faqItems = page.locator('[data-faq-section] details[name="cc-faq"]');
     await expect(faqItems).toHaveCount(4);

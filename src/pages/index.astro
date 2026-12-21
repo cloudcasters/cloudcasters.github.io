@@ -203,7 +203,7 @@ const episodesPath = getPagePath(locale, 'episodes');
             <div class:list={['cc-bento-card', { 'is-wide': idx < 2 }]}>
               <div class="cc-bento-top">
                 <span class="cc-icon-badge" aria-hidden="true">
-                  {idx === 0 && (
+                  {topic.id === 'arquitetura-cloud' && (
                     <svg
                       width="18"
                       height="18"
@@ -217,7 +217,7 @@ const episodesPath = getPagePath(locale, 'episodes');
                       <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
                     </svg>
                   )}
-                  {idx === 1 && (
+                  {topic.id === 'producao-finops' && (
                     <svg
                       width="18"
                       height="18"
@@ -232,7 +232,23 @@ const episodesPath = getPagePath(locale, 'episodes');
                       <path d="m19 9-5 5-4-4-3 3" />
                     </svg>
                   )}
-                  {idx === 2 && (
+                  {topic.id === 'inteligencia-artificial' && (
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+                      <path d="M20 3v4" />
+                      <path d="M22 5h-4" />
+                    </svg>
+                  )}
+                  {topic.id === 'cloud-native' && (
                     <svg
                       width="18"
                       height="18"
@@ -249,7 +265,7 @@ const episodesPath = getPagePath(locale, 'episodes');
                       <rect x="3" y="14" width="7" height="7" rx="1" />
                     </svg>
                   )}
-                  {idx === 3 && (
+                  {topic.id === 'resiliencia-sre' && (
                     <svg
                       width="18"
                       height="18"
@@ -263,7 +279,7 @@ const episodesPath = getPagePath(locale, 'episodes');
                       <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
                     </svg>
                   )}
-                  {idx === 4 && (
+                  {topic.id === 'carreira-lideranca' && (
                     <svg
                       width="18"
                       height="18"
@@ -825,15 +841,21 @@ const episodesPath = getPagePath(locale, 'episodes');
 
   @media (min-width: 768px) {
     .cc-bento-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .cc-bento-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 
     .cc-bento-card {
-      grid-column: span 2;
+      grid-column: span 3;
     }
 
     .cc-bento-card.is-wide {
-      grid-column: span 3;
+      grid-column: span 6;
     }
   }
 
