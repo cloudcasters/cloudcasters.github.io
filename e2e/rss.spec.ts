@@ -46,6 +46,28 @@ test.describe('Podcast RSS & JSON Chapters static endpoints', () => {
         /^https:\/\/pub-7ed25cc5e9064788bdd225755fb863d9\.r2\.dev\//,
       );
     }
+
+    // Episodes with custom per-episode cover art emit <itunes:image> pointing to an existing cover
+    const customCoverEpisodes = catalog.published.filter((ep) =>
+      ep.data.coverImage.startsWith('/images/episodes/'),
+    );
+    expect(customCoverEpisodes.length).toBeGreaterThan(0);
+    const itemsByGuid = new Map(
+      items.map((item: { guid: { '#text': string }; 'itunes:image'?: { '@_href': string } }) => [
+        item.guid['#text'],
+        item,
+      ]),
+    );
+    for (const ep of customCoverEpisodes) {
+      const item = itemsByGuid.get(ep.data.guid) as
+        { 'itunes:image'?: { '@_href': string } } | undefined;
+      expect(item?.['itunes:image']?.['@_href']).toBe(
+        `https://cloudcasters.org${ep.data.coverImage}`,
+      );
+    }
+    const sampleCoverResp = await request.get(customCoverEpisodes[0]!.data.coverImage);
+    expect(sampleCoverResp.status()).toBe(200);
+    expect(sampleCoverResp.headers()['content-type'] ?? '').toMatch(/image\/jpeg/i);
   });
 
   test('serves scoped per-category RSS feeds at /rss/cloudcasters.xml (42) and /rss/xp.xml (8) and 404 for unknown categories', async ({
